@@ -294,4 +294,10 @@
     <string name="home_welcome">Bem-vindo</string>
     <string name="home_welcome_subtitle">Busque um artista ou música para começar sua primeira estação</string>
     <string name="picked_for_you">Escolhido para você</string>
+    <string name="access_title">Acesso por convite</string>
+    <string name="access_subtitle">Este app é privado. Digite o código de convite que você recebeu.</string>
+    <string name="access_code_label">Código de convite</string>
+    <string name="access_enter">Entrar</string>
+    <string name="access_footer">Peça seu código a quem te convidou.</string>
+    <string name="access_playback_blocked">Seu acesso não está ativo</string>
 </resources>

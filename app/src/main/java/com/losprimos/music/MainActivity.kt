@@ -142,6 +142,8 @@ import com.losprimos.music.constants.BrandThemeMigratedKey
 import com.losprimos.music.ui.screens.library.LibraryFilter
 import com.losprimos.music.ui.component.PremiumNavigationItem
 import com.losprimos.music.ui.component.PremiumNavigationBar
+import com.losprimos.music.access.AccessRepository
+import com.losprimos.music.ui.screens.access.AccessGateHost
 import com.losprimos.music.ui.theme.LosPrimosTheme
 import com.losprimos.music.ui.theme.extractThemeColor
 import com.losprimos.music.ui.utils.appBarScrollBehavior
@@ -172,6 +174,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var downloadUtil: DownloadUtil
+
+    @Inject
+    lateinit var accessRepository: AccessRepository
 
     private var playerConnection by mutableStateOf<PlayerConnection?>(null)
     private val serviceConnection = object : ServiceConnection {
@@ -292,6 +297,7 @@ class MainActivity : ComponentActivity() {
                 pureBlack = pureBlack,
                 themeColor = themeColor
             ) {
+                AccessGateHost(accessRepository) {
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
@@ -806,6 +812,7 @@ class MainActivity : ComponentActivity() {
                             openSearchImmediately = false
                         }
                     }
+                }
                 }
             }
         }

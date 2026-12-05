@@ -3,6 +3,7 @@ package com.losprimos.music.constants
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 
 val DynamicThemeKey = booleanPreferencesKey("dynamicTheme")
@@ -343,3 +344,11 @@ val CountryCodeToName = mapOf(
     "YE" to "Yemen",
     "ZW" to "Zimbabwe",
 )
+
+// Invite access gate
+val AccessTokenKey = stringPreferencesKey("accessToken")
+val AccessStatusKey = stringPreferencesKey("accessStatus")
+val AccessExpiresAtKey = stringPreferencesKey("accessExpiresAt")
+val AccessLastValidatedKey = longPreferencesKey("accessLastValidated")
+val AccessDeniedReasonKey = stringPreferencesKey("accessDeniedReason")
+val InstallIdKey = stringPreferencesKey("installId")

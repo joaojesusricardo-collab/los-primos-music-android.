@@ -118,6 +118,29 @@ Spec: `docs/superpowers/specs/2026-12-05-premium-redesign-design.md`.
 
 Desvio da spec: chip "Tudo" da Biblioteca não implementado (ver próximos passos).
 
+## Controle de acesso por convite (v6)
+
+Spec: `docs/superpowers/specs/2026-12-05-invite-access-design.md`. Serviço: repositório
+`joaojesusricardo-collab/los-primos-access` (Next.js na Vercel + Supabase), painel em
+`https://los-primos-access.vercel.app`.
+
+| Peça | Onde |
+|---|---|
+| Cliente HTTP | `access/AccessApi.kt` (OkHttp, JSON manual via kotlinx `JsonObject`, timeout 15 s) |
+| Estado/persistência | `access/AccessRepository.kt` + chaves `AccessTokenKey`, `AccessStatusKey`, `AccessExpiresAtKey`, `AccessLastValidatedKey`, `AccessDeniedReasonKey`, `InstallIdKey` |
+| Tela | `ui/screens/access/AccessGateScreen.kt` (`AccessGateHost` envolve todo o conteúdo em `MainActivity`) |
+| Reprodução | `MusicService` recusa `playQueue/playNext/addToQueue` e para o player quando o estado vira `Denied` |
+| Revalidação | ao abrir (se há token) e a cada 24 h via `AccessValidationWorker` (WorkManager + Hilt) |
+| URL da API | `BuildConfig.ACCESS_API_URL` (`app/build.gradle.kts`) |
+
+Regras: sem token → gate (sem carência para instalações antigas); offline tolerado por
+7 dias desde a última validação; vencimento decidido só pelo servidor; `blocked/expired/revoked`
+limpam o token e mostram a razão no gate.
+
+Testes: `./gradlew :app:testFossDebugUnitTest` (MockWebServer + DataStore em arquivo temporário).
+Fluxo manual: criar convite no painel → instalar APK → digitar código → bloquear no painel →
+reabrir app → gate "Seu acesso foi bloqueado".
+
 ## Próximas customizações
 
 1. Definir nome e identidade visual finais.

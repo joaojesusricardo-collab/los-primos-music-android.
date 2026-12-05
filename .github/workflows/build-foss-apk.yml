@@ -51,6 +51,9 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Run unit tests
+        run: ./gradlew --no-daemon --stacktrace testFossDebugUnitTest
+
       - name: Build FOSS debug APK
         run: ./gradlew --no-daemon --stacktrace assembleFossDebug
 

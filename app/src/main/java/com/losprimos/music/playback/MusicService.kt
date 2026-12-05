@@ -128,6 +128,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import com.losprimos.music.access.AccessRepository
+import com.losprimos.music.access.AccessState
+import android.widget.Toast
 import okhttp3.OkHttpClient
 import java.io.ObjectInputStream
 import java.io.ObjectOutputStream
@@ -151,6 +154,9 @@ class MusicService : MediaLibraryService(),
 
     @Inject
     lateinit var lyricsHelper: LyricsHelper
+
+    @Inject
+    lateinit var accessRepository: AccessRepository
 
     @Inject
     lateinit var mediaLibrarySessionCallback: MediaLibrarySessionCallback
@@ -344,6 +350,8 @@ class MusicService : MediaLibraryService(),
             }
         }
 
+        observeAccess()
+
         // Save queue periodically to prevent queue loss from crash or force kill
         scope.launch {
             while (isActive) {
@@ -431,7 +439,26 @@ class MusicService : MediaLibraryService(),
         }
     }
 
+    /** True when this install may play. Shows a toast and returns false otherwise. */
+    private fun accessGranted(): Boolean {
+        if (accessRepository.state.value is AccessState.Denied) {
+            Toast.makeText(this, R.string.access_playback_blocked, Toast.LENGTH_SHORT).show()
+            return false
+        }
+        return true
+    }
+
+    private fun observeAccess() {
+        accessRepository.state.collectLatest(scope) { state ->
+            if (state is AccessState.Denied && (player.isPlaying || player.mediaItemCount > 0)) {
+                player.stop()
+                player.clearMediaItems()
+            }
+        }
+    }
+
     fun playQueue(queue: Queue, playWhenReady: Boolean = true) {
+        if (!accessGranted()) return
         if (!scope.isActive) {
             scope = CoroutineScope(Dispatchers.Main) + Job()
         }
@@ -481,11 +508,13 @@ class MusicService : MediaLibraryService(),
     }
 
     fun playNext(items: List<MediaItem>) {
+        if (!accessGranted()) return
         player.addMediaItems(if (player.mediaItemCount == 0) 0 else player.currentMediaItemIndex + 1, items)
         player.prepare()
     }
 
     fun addToQueue(items: List<MediaItem>) {
+        if (!accessGranted()) return
         player.addMediaItems(items)
         player.prepare()
     }

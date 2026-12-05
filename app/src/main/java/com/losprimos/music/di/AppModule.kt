@@ -6,6 +6,9 @@ import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import com.losprimos.music.BuildConfig
+import com.losprimos.music.access.AccessApi
+import com.losprimos.music.access.AccessRepository
 import com.losprimos.music.constants.MaxSongCacheSizeKey
 import com.losprimos.music.db.InternalDatabase
 import com.losprimos.music.db.MusicDatabase
@@ -68,4 +71,13 @@ object AppModule {
         constructor().release()
         return constructor()
     }
+
+    @Singleton
+    @Provides
+    fun provideAccessApi(): AccessApi = AccessApi(BuildConfig.ACCESS_API_URL)
+
+    @Singleton
+    @Provides
+    fun provideAccessRepository(@ApplicationContext context: Context, api: AccessApi): AccessRepository =
+        AccessRepository(context.dataStore, api)
 }
