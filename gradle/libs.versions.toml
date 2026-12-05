@@ -46,6 +46,8 @@ shimmer = { group = "com.valentinilk.shimmer", name = "compose-shimmer", version
 
 palette = { group = "androidx.palette", name = "palette", version = "1.0.0" }
 
+splashscreen = { group = "androidx.core", name = "core-splashscreen", version = "1.0.1" }
+
 media3 = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
 media3-okhttp = { group = "androidx.media3", name = "media3-datasource-okhttp", version.ref = "media3" }
 media3-session = { group = "androidx.media3", name = "media3-session", version.ref = "media3" }

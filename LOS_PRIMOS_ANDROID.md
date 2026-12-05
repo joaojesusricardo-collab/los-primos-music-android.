@@ -1,4 +1,4 @@
-# Los Primos Music Android — derivacao InnerTune
+# Los Primos Music Android — derivação InnerTune
 
 ## Linhagem e origem
 
@@ -6,47 +6,77 @@
 - Branch-base: dev
 - Remote de origem: upstream (somente leitura)
 - Fork de trabalho: joaojesusricardo-collab/los-primos-music-android.
-- Branch de trabalho: dev
-- O checkout Android permanece como repositorio Git independente em android/inner-tune-app dentro do projeto web no ambiente Hermes.
+- Branch ativa: claude/compassionate-euler-7ldhrq
+- Namespace Kotlin: `com.losprimos.music`
+- ApplicationId: `com.losprimos.music` (debug: `com.losprimos.music.debug`)
+
+> **Codinome de trabalho.** O nome final da marca ainda não foi definido.
+> Toda a cadeia de rebrand (strings, ícone, cores, splash, updater) já está
+> isolada e documentada em README.md, de forma que a definição final seja
+> uma mudança pontual, não um replace global.
 
 ## Ambiente
 
-- VPS: Ubuntu 24.04, usada apenas para orquestracao e armazenamento dos arquivos.
-- GitHub CLI: instalado em /opt/data/bin/gh, com checksum validado.
-- Configuracao persistente do GitHub CLI: /opt/data/home/.config/gh
-- Autorizacao: GitHub CLI device flow, solicitada sob demanda pelo Hermes no Telegram. Nao enviar PATs ou tokens por mensagens.
-- Compilacao: GitHub Actions em runner hospedado, sem Android SDK/Java/Gradle instalados na VPS.
+- VPS: Ubuntu 24.04, apenas para orquestração.
+- GitHub CLI: /opt/data/bin/gh, com checksum validado.
+- Configuração persistente: /opt/data/home/.config/gh
+- Autorização: device flow pelo Hermes (Telegram). Nunca enviar PATs pelo canal.
+- Compilação: GitHub Actions em runner hospedado.
 
 ## Build
 
 - Java: 17
 - Android Gradle Plugin: 8.6.0
 - Kotlin: 2.0.10
-- Flavor inicial: foss
-- Tarefa: ./gradlew --no-daemon --stacktrace assembleFossDebug
-- Saida esperada: app/build/outputs/apk/foss/debug/*.apk
-- Workflow: .github/workflows/build-foss-apk.yml
-- Nome do artefato: innertune-foss-debug-apk
-- Retencao do artefato: 14 dias
+- Min SDK: **27 (Android 8.1 Oreo MR1)**
+- Target / Compile SDK: 35 (Android 15)
+- Flavor inicial: `foss`
+- Tarefa: `./gradlew --no-daemon --stacktrace assembleFossDebug`
+- Saída: `app/build/outputs/apk/foss/debug/*.apk`
+- Workflow: `.github/workflows/build-foss-apk.yml`
+- Artefato: `innertune-foss-debug-apk` (renomear quando a identidade for finalizada)
+- Retenção: 14 dias
 
-## Operacao pelo Telegram
+## Compatibilidade
 
-Quando o usuario solicitar trabalho que exija acesso ao GitHub:
-1. Verificar a autenticacao do GitHub CLI.
-2. Se necessario, iniciar o device flow e enviar URL/codigo temporario apenas no DM privado ja pareado do proprietario.
-3. O usuario aprova no site oficial https://github.com/login/device. Nunca solicitar que envie um PAT pelo Telegram.
-4. Confirmar a autenticacao e operar somente no fork e branch dev.
-5. Informar progresso em percentuais e evidencias; nao declarar build concluido sem verificar o run e o artefato.
-6. Enviar o APK pelo Telegram se o recurso de envio de arquivos estiver disponivel; caso contrario, enviar o link do run e orientacoes para baixar o artefato.
+Min SDK foi elevado de 24 para 27 para alinhar com a instrução explícita de
+"compatível a partir do Android 8.1". Implicações:
 
-## Licenca e distribuicao
+- Cobertura estimada do Play ≥ 95% dos dispositivos ativos em 2026.
+- Funciona sem fallback para APIs Oreo+ (notification channels, adaptive icons nativos, foreground service tipado, SplashScreen compat).
+- Material You dinâmico só ativa em API 31+; abaixo disso o app usa `SchemeTonalSpot` a partir de `DefaultThemeColor` (`#BE2D33`).
 
-A origem declara GPL-3.0. Preservar LICENSE, avisos de copyright e creditos. Antes de distribuir uma versao derivada, cumprir as obrigacoes da GPL-3.0, inclusive disponibilizar o codigo-fonte correspondente.
+## Refatorações visuais aplicadas
 
-## Proximas customizacoes
+1. **Namespace Kotlin**: `com.zionhuang.music` → `com.losprimos.music` em todas as sources (main/foss/full/debug).
+2. **Theme Compose**: `InnerTuneTheme` → `LosPrimosTheme`.
+3. **Theme XML**: `Theme.InnerTune` → `Theme.LosPrimos` + `Theme.LosPrimos.Starting` (SplashScreen compat).
+4. **Dark mode nativo em XML**: criado `values-night/styles.xml` e `values-night/colors.xml` — elimina o flash branco pré-Compose.
+5. **Cor semente**: `#4285F4` (Google Blue) → `#BE2D33` (deep red neutro, independe de qualquer nome final).
+6. **Launcher**: fundo `#FFFFFF` → `#BE2D33`, foreground re-colorido para branco.
+7. **Splash screen**: implementado com `androidx.core:core-splashscreen` 1.0.1 + `installSplashScreen()` em `MainActivity.onCreate`.
+8. **Window background**: deixou de ser `#ffffff` hardcoded e virou `@color/window_background` (theme-aware).
+9. **About screen**: título agora usa `stringResource(R.string.app_name)` e inclui atribuição GPL ao upstream.
+10. **Updater**: aponta para o fork (`joaojesusricardo-collab/los-primos-music-android.`).
+11. **Discord RPC**: "Listening to InnerTune" → "Listening to Los Primos Music".
+12. **Versão**: resetada para `1.0.0-alpha01` (versionCode 1).
 
-1. Definir identidade visual e nome final.
-2. Definir applicationId proprio antes de distribuicao.
-3. Atualizar icones, strings e metadados.
-4. Configurar assinatura de release e versionamento.
-5. Validar instalacao, reproducao, login, downloads e Android Auto.
+## Licença e distribuição
+
+Origem declara GPL-3.0. `LICENSE`, avisos de copyright e crédito ao autor
+original foram preservados no About screen. Antes de distribuir binário:
+
+1. Disponibilizar o código-fonte correspondente publicamente.
+2. Configurar keystore próprio em `signingConfigs.release` (via GitHub Secrets).
+3. Criar workflow `build-foss-release.yml` assinado.
+4. Checar que a flavor `foss` continua sem Firebase/ML Kit (requisito F-Droid).
+
+## Próximas customizações
+
+1. Definir nome e identidade visual finais.
+2. Substituir `applicationId` se o nome final diferir de "los primos".
+3. Atualizar ícone adaptativo e `ic_splash_logo.xml` com a marca final.
+4. Traduzir strings "InnerTune" remanescentes nas 40 locales (`values-*`).
+5. Configurar assinatura de release e versionamento (`BuildConfig.VERSION_NAME`).
+6. Validar MediaBrowserService para Android Auto no DHU.
+7. Adicionar Glance widget com capa + controle play/pause.

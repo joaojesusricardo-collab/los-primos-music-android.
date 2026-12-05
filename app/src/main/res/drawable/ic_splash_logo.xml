@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer disc evoking a vinyl record -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,18 m-36,0 a36,36 0 1,0 72,0 a36,36 0 1,0 -72,0" />
+    <path
+        android:strokeColor="#1FFFFFFF"
+        android:strokeWidth="1"
+        android:pathData="M54,18 m-30,0 a30,30 0 1,0 60,0 a30,30 0 1,0 -60,0" />
+    <path
+        android:strokeColor="#1FFFFFFF"
+        android:strokeWidth="1"
+        android:pathData="M54,18 m-24,0 a24,24 0 1,0 48,0 a24,24 0 1,0 -48,0" />
+    <!-- Central hole with the brand hue -->
+    <path
+        android:fillColor="#BE2D33"
+        android:pathData="M54,18 m-10,0 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0" />
+    <!-- Musical note glyph on the right -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M72,2 L72,22 C72,25.3 69.3,28 66,28 C62.7,28 60,25.3 60,22 C60,18.7 62.7,16 66,16 C67.1,16 68.1,16.3 69,16.8 L69,6 L72,2 Z" />
+</vector>
