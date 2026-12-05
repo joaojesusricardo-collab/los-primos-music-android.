@@ -71,6 +71,27 @@ original foram preservados no About screen. Antes de distribuir binário:
 3. Criar workflow `build-foss-release.yml` assinado.
 4. Checar que a flavor `foss` continua sem Firebase/ML Kit (requisito F-Droid).
 
+## Identidade visual aplicada
+
+Logo oficial importada do repositório iOS (`joaojesusricardo-collab/los-primos-music-ios`,
+`Resources/Assets.xcassets/LosPrimosLogo.imageset/los_primos_logo.png`) e usada como
+fonte para toda a paleta:
+
+| Token | Light | Dark |
+|---|---|---|
+| `brand_gold` (seed Material 3) | `#D4A017` | `#F5C542` |
+| `brand_wine` (acento) | `#5A1A1E` | `#8B1A1E` |
+| `brand_black` (bar/background) | `#0D0D0D` | `#0D0D0D` |
+| `splash_background` | `#0D0D0D` | `#0D0D0D` |
+| `window_background` | `#FFF8E7` (creme quente) | `#0D0D0D` |
+
+Assets gerados (script em `scratchpad/gen_icons.py`):
+
+- `drawable-nodpi/launcher_foreground.png` (432×432, logo centralizado com safe zone 66dp)
+- `drawable-nodpi/splash_logo.png` (512×512 para o SplashScreen API)
+- `mipmap-{mdpi…xxxhdpi}/ic_launcher.png` + `ic_launcher_round.png` (48/72/96/144/192 px, fundo `#0D0D0D`)
+- `.webp` originais do upstream removidos
+
 ## Melhorias aplicadas nesta iteração
 
 - **Tipografia custom** (`Typography.kt`) — escala Material 3 Expressive com headlines SemiBold e displays com negative letter-spacing.

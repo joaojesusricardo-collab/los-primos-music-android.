@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_seed">#BE2D33</color>
-    <color name="splash_background">#FFF8F6</color>
-    <color name="splash_icon_background">#BE2D33</color>
-    <color name="window_background">#FDFBFF</color>
+    <!-- Los Primos brand palette, derived from the shared logo:
+         deep black (bar), wine red (shield) and rich gold (crown/type). -->
+    <color name="brand_gold">#D4A017</color>
+    <color name="brand_gold_bright">#F5C542</color>
+    <color name="brand_wine">#5A1A1E</color>
+    <color name="brand_black">#0D0D0D</color>
+
+    <color name="splash_background">#0D0D0D</color>
+    <color name="splash_icon_background">#0D0D0D</color>
+    <color name="window_background">#FFF8E7</color>
 </resources>

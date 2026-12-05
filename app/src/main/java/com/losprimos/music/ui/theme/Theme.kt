@@ -20,10 +20,12 @@ import com.google.material.color.hct.Hct
 import com.google.material.color.scheme.SchemeTonalSpot
 import com.google.material.color.score.Score
 
-// Brand seed color — ranchera deep red. Serves as the default source color
-// for the Material 3 tonal scheme when the user hasn't picked one from a
-// playing song thumbnail and dynamic (wallpaper) color isn't available.
-val DefaultThemeColor = Color(0xFFBE2D33)
+// Brand seed color — rich gold from the Los Primos crown and typography.
+// The Material 3 tonal scheme derived from it carries over the warm palette
+// of the logo across both light and dark themes when the user hasn't picked
+// a color from the playing song thumbnail and dynamic wallpaper color is
+// unavailable (Android < 12 or disabled).
+val DefaultThemeColor = Color(0xFFD4A017)
 
 @Composable
 fun LosPrimosTheme(

@@ -15,7 +15,7 @@
 
     <style name="Theme.LosPrimos.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
         <item name="windowSplashScreenIconBackgroundColor" tools:targetApi="31">@color/splash_icon_background</item>
         <item name="postSplashScreenTheme">@style/Theme.LosPrimos</item>
     </style>
