@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -44,6 +45,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -146,10 +151,18 @@ fun BottomSheetPlayer(
         expandedBound = state.expandedBound,
     )
 
+    // Collapsed: the sheet itself is transparent so only the floating mini
+    // player pill is visible; it fades to the solid surface while expanding.
+    val sheetBackgroundColor = backgroundColor.copy(
+        alpha = (state.progress * 4).coerceIn(0f, 1f)
+    )
+    val haloColor = MaterialTheme.colorScheme.primaryContainer
+    val haloAccent = MaterialTheme.colorScheme.primary
+
     BottomSheet(
         state = state,
         modifier = modifier,
-        backgroundColor = backgroundColor,
+        backgroundColor = sheetBackgroundColor,
         onDismiss = {
             playerConnection.player.stop()
             playerConnection.player.clearMediaItems()
@@ -326,8 +339,14 @@ fun BottomSheetPlayer(
                 Box(
                     modifier = Modifier
                         .size(72.dp)
+                        .shadow(
+                            elevation = 20.dp,
+                            shape = RoundedCornerShape(playPauseRoundness),
+                            ambientColor = MaterialTheme.colorScheme.primary,
+                            spotColor = MaterialTheme.colorScheme.primary,
+                        )
                         .clip(RoundedCornerShape(playPauseRoundness))
-                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .background(MaterialTheme.colorScheme.primary)
                         .clickable {
                             if (playbackState == STATE_ENDED) {
                                 playerConnection.player.seekTo(0, 0)
@@ -340,7 +359,7 @@ fun BottomSheetPlayer(
                     Image(
                         painter = painterResource(if (playbackState == STATE_ENDED) R.drawable.replay else if (isPlaying) R.drawable.pause else R.drawable.play),
                         contentDescription = null,
-                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
+                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
                         modifier = Modifier
                             .align(Alignment.Center)
                             .size(36.dp)
@@ -377,6 +396,28 @@ fun BottomSheetPlayer(
                 }
             }
         }
+
+        // Radial "halo" behind the artwork — the premium full-bleed backdrop.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(haloColor.copy(alpha = 0.75f), Color.Transparent),
+                            center = Offset(size.width / 2f, size.height * 0.32f),
+                            radius = size.width * 0.95f,
+                        )
+                    )
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(haloAccent.copy(alpha = 0.12f), Color.Transparent),
+                            center = Offset(size.width * 0.85f, size.height * 0.08f),
+                            radius = size.width * 0.6f,
+                        )
+                    )
+                }
+        )
 
         when (LocalConfiguration.current.orientation) {
             Configuration.ORIENTATION_LANDSCAPE -> {

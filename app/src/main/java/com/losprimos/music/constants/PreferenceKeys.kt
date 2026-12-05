@@ -16,6 +16,7 @@ enum class SliderStyle {
 }
 
 val DefaultOpenTabKey = stringPreferencesKey("defaultOpenTab")
+val LibraryFilterKey = stringPreferencesKey("libraryFilter")
 val GridCellSizeKey = stringPreferencesKey("gridCellSize")
 
 enum class GridCellSize {

@@ -5,14 +5,21 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.losprimos.music.LocalPlayerAwareWindowInsets
+import com.losprimos.music.constants.AppBarHeight
 import com.losprimos.music.ui.screens.artist.ArtistItemsScreen
+import com.losprimos.music.ui.screens.explore.ExploreScreen
+import com.losprimos.music.ui.screens.library.LibraryScreen
 import com.losprimos.music.ui.screens.artist.ArtistScreen
 import com.losprimos.music.ui.screens.artist.ArtistSongsScreen
 import com.losprimos.music.ui.screens.library.LibraryAlbumsScreen
@@ -40,7 +47,20 @@ fun NavGraphBuilder.navigationBuilder(
     latestVersionName: String,
 ) {
     composable(Screens.Home.route) {
-        HomeScreen(navController)
+        // Home draws its own brand header instead of the floating search bar,
+        // so drop the app-bar slot from the top inset.
+        CompositionLocalProvider(
+            LocalPlayerAwareWindowInsets provides LocalPlayerAwareWindowInsets.current
+                .exclude(WindowInsets(top = AppBarHeight))
+        ) {
+            HomeScreen(navController)
+        }
+    }
+    composable(Screens.Explore.route) {
+        ExploreScreen(navController)
+    }
+    composable(Screens.Library.route) {
+        LibraryScreen(navController)
     }
     composable(Screens.Songs.route) {
         LibrarySongsScreen(navController)

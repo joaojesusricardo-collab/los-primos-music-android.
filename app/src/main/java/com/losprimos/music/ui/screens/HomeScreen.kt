@@ -81,6 +81,9 @@ import com.losprimos.music.ui.component.AlbumGridItem
 import com.losprimos.music.ui.component.ArtistGridItem
 import com.losprimos.music.ui.component.HideOnScrollFAB
 import com.losprimos.music.ui.component.LocalMenuState
+import com.losprimos.music.ui.component.HomeBrandHeader
+import com.losprimos.music.ui.component.HomeHeroCard
+import com.losprimos.music.ui.component.HomeWelcomeCard
 import com.losprimos.music.ui.component.NavigationTile
 import com.losprimos.music.ui.component.NavigationTitle
 import com.losprimos.music.ui.component.SongGridItem
@@ -329,38 +332,33 @@ fun HomeScreen(
             state = lazylistState,
             contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
         ) {
-            item {
-                Row(
-                    modifier = Modifier
-                        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                        .fillMaxWidth()
-                        .animateItem()
-                ) {
-                    NavigationTile(
-                        title = stringResource(R.string.history),
-                        icon = R.drawable.history,
-                        onClick = { navController.navigate("history") },
-                        modifier = Modifier.weight(1f)
-                    )
+            item(key = "brand_header") {
+                HomeBrandHeader(onSettingsClick = { navController.navigate("settings") })
+            }
 
-                    NavigationTile(
-                        title = stringResource(R.string.stats),
-                        icon = R.drawable.trending_up,
-                        onClick = { navController.navigate("stats") },
-                        modifier = Modifier.weight(1f)
+            item(key = "hero") {
+                val heroSong = quickPicks?.firstOrNull()
+                if (heroSong != null) {
+                    HomeHeroCard(
+                        title = heroSong.song.title,
+                        subtitle = heroSong.artists.joinToString { it.name },
+                        thumbnailUrl = heroSong.song.thumbnailUrl,
+                        isActive = heroSong.id == mediaMetadata?.id,
+                        isPlaying = isPlaying,
+                        onPlay = {
+                            if (heroSong.id == mediaMetadata?.id) {
+                                playerConnection.player.togglePlayPause()
+                            } else {
+                                playerConnection.playQueue(YouTubeQueue.radio(heroSong.toMediaMetadata()))
+                            }
+                        },
+                        modifier = Modifier.animateItem()
                     )
-
-                    if (isLoggedIn) {
-                        NavigationTile(
-                            title = stringResource(R.string.account),
-                            icon = R.drawable.person,
-                            onClick = {
-                                navController.navigate("account")
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                } else if (!isLoading) {
+                    HomeWelcomeCard(
+                        onClick = { navController.navigate(Screens.Explore.route) },
+                        modifier = Modifier.animateItem()
+                    )
                 }
             }
 

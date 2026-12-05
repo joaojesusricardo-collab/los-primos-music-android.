@@ -332,4 +332,10 @@
     <string name="new_version_available">New version available</string>
     <string name="translation_models">Translation Models</string>
     <string name="clear_translation_models">Clear translation models</string>
+    <string name="library">Library</string>
+    <string name="explore">Explore</string>
+    <string name="listen_now">Listen now</string>
+    <string name="home_welcome">Welcome</string>
+    <string name="home_welcome_subtitle">Search for an artist or song to start your first station</string>
+    <string name="picked_for_you">Picked for you</string>
 </resources>

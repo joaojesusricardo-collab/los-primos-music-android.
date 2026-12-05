@@ -135,6 +135,12 @@ import com.losprimos.music.ui.screens.settings.DarkMode
 import com.losprimos.music.ui.screens.settings.NavigationTab
 import com.losprimos.music.ui.theme.ColorSaver
 import com.losprimos.music.ui.theme.DefaultThemeColor
+import kotlinx.coroutines.runBlocking
+import androidx.datastore.preferences.core.edit
+import com.losprimos.music.constants.LibraryFilterKey
+import com.losprimos.music.ui.screens.library.LibraryFilter
+import com.losprimos.music.ui.component.PremiumNavigationItem
+import com.losprimos.music.ui.component.PremiumNavigationBar
 import com.losprimos.music.ui.theme.LosPrimosTheme
 import com.losprimos.music.ui.theme.extractThemeColor
 import com.losprimos.music.ui.utils.appBarScrollBehavior
@@ -234,7 +240,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = true)
+            val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = false)
             val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
             val pureBlack by rememberPreference(PureBlackKey, defaultValue = false)
             val isSystemInDarkTheme = isSystemInDarkTheme()
@@ -300,12 +306,30 @@ class MainActivity : ComponentActivity() {
                             else -> null
                         }
                     }
+                    // 3-tab layout: the old per-collection tabs now open
+                    // Library with the matching filter pre-selected.
+                    val startRoute = remember {
+                        if (intent?.action == ACTION_SEARCH) return@remember Screens.Explore.route
+                        val libraryFilter = when (tabOpenedFromShortcut ?: defaultOpenTab) {
+                            NavigationTab.HOME -> null
+                            NavigationTab.SONG -> LibraryFilter.SONGS
+                            NavigationTab.ARTIST -> LibraryFilter.ARTISTS
+                            NavigationTab.ALBUM -> LibraryFilter.ALBUMS
+                            NavigationTab.PLAYLIST -> LibraryFilter.PLAYLISTS
+                        }
+                        if (libraryFilter == null) {
+                            Screens.Home.route
+                        } else {
+                            runBlocking {
+                                dataStore.edit { it[LibraryFilterKey] = libraryFilter.name }
+                            }
+                            Screens.Library.route
+                        }
+                    }
                     val topLevelScreens = listOf(
                         Screens.Home.route,
-                        Screens.Songs.route,
-                        Screens.Artists.route,
-                        Screens.Albums.route,
-                        Screens.Playlists.route,
+                        Screens.Explore.route,
+                        Screens.Library.route,
                         "settings"
                     )
 
@@ -346,7 +370,7 @@ class MainActivity : ComponentActivity() {
 
                     val shouldShowSearchBar = remember(active, navBackStackEntry, inSelectMode?.value) {
                         (active ||
-                                navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route } ||
+                                navBackStackEntry?.destination?.route == Screens.Explore.route ||
                                 navBackStackEntry?.destination?.route?.startsWith("search/") == true) &&
                                 inSelectMode?.value != true
                     }
@@ -495,13 +519,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         NavHost(
                             navController = navController,
-                            startDestination = when (tabOpenedFromShortcut ?: defaultOpenTab) {
-                                NavigationTab.HOME -> Screens.Home
-                                NavigationTab.SONG -> Screens.Songs
-                                NavigationTab.ARTIST -> Screens.Artists
-                                NavigationTab.ALBUM -> Screens.Albums
-                                NavigationTab.PLAYLIST -> Screens.Playlists
-                            }.route,
+                            startDestination = startRoute,
                             enterTransition = {
                                 if (initialState.destination.route in topLevelScreens && targetState.destination.route in topLevelScreens) {
                                     fadeIn(tween(250))
@@ -696,7 +714,7 @@ class MainActivity : ComponentActivity() {
                             navController = navController
                         )
 
-                        NavigationBar(
+                        PremiumNavigationBar(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .offset {
@@ -713,21 +731,10 @@ class MainActivity : ComponentActivity() {
                                 }
                         ) {
                             navigationItems.fastForEach { screen ->
-                                NavigationBarItem(
+                                PremiumNavigationItem(
                                     selected = navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true,
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(screen.iconId),
-                                            contentDescription = null
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = stringResource(screen.titleId),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    },
+                                    iconId = screen.iconId,
+                                    label = stringResource(screen.titleId),
                                     onClick = {
                                         if (navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true) {
                                             navBackStackEntry?.savedStateHandle?.set("scrollToTop", true)

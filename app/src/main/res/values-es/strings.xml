@@ -288,4 +288,10 @@
     <string name="use_login_for_browse">Utilice el inicio de sesión para ver el contenido</string>
     <string name="use_login_for_browse_desc">Esto puede influir en el contenido que ve y, por ejemplo, muestra álbumes exclusivos si ha iniciado sesión con una cuenta Premium</string>
     <string name="action_login">Acceder</string>
+    <string name="library">Biblioteca</string>
+    <string name="explore">Explorar</string>
+    <string name="listen_now">Escuchar ahora</string>
+    <string name="home_welcome">Bienvenido</string>
+    <string name="home_welcome_subtitle">Busca un artista o una canción para empezar tu primera estación</string>
+    <string name="picked_for_you">Elegido para ti</string>
 </resources>
