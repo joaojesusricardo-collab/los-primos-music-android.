@@ -129,8 +129,9 @@ RLS ligado em todas as tabelas, sem políticas: só a chave service role (servid
 - **Gate fora da Activity**: `MusicService` consulta um `AccessRepository` antes de
   iniciar reprodução (notificação, Android Auto, botões de mídia) e dispara a
   revalidação de 24 h; resposta negativa para a reprodução e limpa a fila.
-- **Transição de instalações existentes**: pendente de decisão do usuário
-  (sem carência / carência de 7 dias / convite legado automático).
+- **Transição de instalações existentes** (decisão do usuário: opção A, sem
+  carência): a versão com gate exige código de todos, inclusive de quem já tinha o
+  APK. Ordem de entrega: painel + convites primeiro, APK depois.
 
 ## O que fica a cargo do builder
 
