@@ -101,6 +101,23 @@ Assets gerados (script em `scratchpad/gen_icons.py`):
 - **Jetifier desabilitado** (`android.enableJetifier=false`) — speedup ~20% no build sem perda funcional.
 - **Material3** `1.3.0-rc01 → 1.3.0` (release estável).
 
+## Redesign premium (v5)
+
+Spec: `docs/superpowers/specs/2026-12-05-premium-redesign-design.md`.
+
+| Área | Implementação |
+|---|---|
+| Paleta | Meia-noite & Platina (`MidnightDark/LightColorScheme` em `ui/theme/Theme.kt`); tema por capa da música agora é opt-in |
+| Tipografia | Cinzel (OFL, `res/font/cinzel.ttf`, variável) em display/headline/titleLarge; sans no corpo |
+| Navegação | 3 abas — Início · Buscar (`explore`) · Biblioteca (`library`) — em `PremiumNavigationBar` flutuante |
+| Biblioteca | `LibraryScreen` com chips (Músicas/Artistas/Álbuns/Playlists), filtro persistido em `LibraryFilterKey` |
+| Buscar | `ExploreScreen`: cards (lançamentos, humor, histórico, stats, conta) + buscas recentes |
+| Início | Header da marca + hero card (1ª quick pick) ou card de boas-vindas |
+| Player | Mini player em pílula flutuante, halo radial, botão play com glow |
+| Compat | Shortcuts/aba padrão antigos (Músicas/Álbuns/Playlists) abrem Biblioteca com o filtro certo |
+
+Desvio da spec: chip "Tudo" da Biblioteca não implementado (ver próximos passos).
+
 ## Próximas customizações
 
 1. Definir nome e identidade visual finais.
