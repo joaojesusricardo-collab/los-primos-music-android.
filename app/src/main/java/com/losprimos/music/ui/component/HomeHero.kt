@@ -45,10 +45,11 @@ import com.losprimos.music.R
 
 private val HeroShape = RoundedCornerShape(24.dp)
 
-/** Brand row at the top of Home: logo + "LOS PRIMOS" wordmark + settings. */
+/** Brand row at the top of Home: logo + wordmark + shuffle + settings. */
 @Composable
 fun HomeBrandHeader(
     onSettingsClick: () -> Unit,
+    onShuffleClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -56,22 +57,34 @@ fun HomeBrandHeader(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-            .padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)
+            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp)
     ) {
         Image(
             painter = painterResource(R.drawable.splash_logo),
             contentDescription = null,
             modifier = Modifier
-                .size(34.dp)
+                .size(30.dp)
                 .clip(CircleShape)
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(10.dp))
         Text(
-            text = "LOS PRIMOS",
-            style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 3.sp),
-            color = MaterialTheme.colorScheme.primary,
+            text = "Los Primos",
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.5.sp,
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
+        if (onShuffleClick != null) {
+            IconButton(onClick = onShuffleClick) {
+                Icon(
+                    painter = painterResource(R.drawable.casino),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         IconButton(onClick = onSettingsClick) {
             Icon(
                 painter = painterResource(R.drawable.settings),
@@ -91,6 +104,7 @@ fun HomeHeroCard(
     isActive: Boolean,
     isPlaying: Boolean,
     onPlay: () -> Unit,
+    onClick: () -> Unit = onPlay,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -98,12 +112,11 @@ fun HomeHeroCard(
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .height(220.dp)
-            .shadow(elevation = 16.dp, shape = HeroShape)
+            .height(200.dp)
+            .shadow(elevation = 12.dp, shape = HeroShape)
             .clip(HeroShape)
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, HeroShape)
-            .clickable(onClick = onPlay)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(onClick = onClick)
     ) {
         AsyncImage(
             model = thumbnailUrl,
@@ -116,8 +129,8 @@ fun HomeHeroCard(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.35f to Color(0x330A0D14),
+                        0f to Color(0x1A0A0D14),
+                        0.45f to Color(0x660A0D14),
                         1f to Color(0xF20A0D14),
                     )
                 )
@@ -135,13 +148,13 @@ fun HomeHeroCard(
             ) {
                 Text(
                     text = stringResource(R.string.picked_for_you).uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.sp),
-                    color = Color(0xFFAEB9C9),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp),
+                    color = Color(0xFFC5CDD9),
                 )
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = Color(0xFFEAEEF4),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Color(0xFFF4F6FA),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

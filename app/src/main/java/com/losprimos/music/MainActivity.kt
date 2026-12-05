@@ -138,6 +138,7 @@ import com.losprimos.music.ui.theme.DefaultThemeColor
 import kotlinx.coroutines.runBlocking
 import androidx.datastore.preferences.core.edit
 import com.losprimos.music.constants.LibraryFilterKey
+import com.losprimos.music.constants.BrandThemeMigratedKey
 import com.losprimos.music.ui.screens.library.LibraryFilter
 import com.losprimos.music.ui.component.PremiumNavigationItem
 import com.losprimos.music.ui.component.PremiumNavigationBar
@@ -212,6 +213,17 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
+        // v5 ships a hand-tuned brand palette; builds before it defaulted to
+        // tinting the UI from the playing song's artwork. Reset that once so
+        // every install sees the palette (it stays available in Appearance).
+        runBlocking {
+            if (dataStore[BrandThemeMigratedKey] != true) {
+                dataStore.edit {
+                    it[DynamicThemeKey] = false
+                    it[BrandThemeMigratedKey] = true
+                }
+            }
+        }
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 

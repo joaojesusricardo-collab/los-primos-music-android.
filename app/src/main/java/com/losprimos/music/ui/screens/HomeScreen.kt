@@ -79,7 +79,6 @@ import com.losprimos.music.playback.queues.YouTubeAlbumRadio
 import com.losprimos.music.playback.queues.YouTubeQueue
 import com.losprimos.music.ui.component.AlbumGridItem
 import com.losprimos.music.ui.component.ArtistGridItem
-import com.losprimos.music.ui.component.HideOnScrollFAB
 import com.losprimos.music.ui.component.LocalMenuState
 import com.losprimos.music.ui.component.HomeBrandHeader
 import com.losprimos.music.ui.component.HomeHeroCard
@@ -328,16 +327,65 @@ fun HomeScreen(
             )
         }
 
+        val playSomethingRandom: (() -> Unit)? = if (allLocalItems.isNotEmpty() || allYtItems.isNotEmpty()) {
+            {
+                val local = when {
+                    allLocalItems.isNotEmpty() && allYtItems.isNotEmpty() -> Random.nextFloat() < 0.5
+                    allLocalItems.isNotEmpty() -> true
+                    else -> false
+                }
+                if (local) {
+                    when (val luckyItem = allLocalItems.random()) {
+                        is Song -> playerConnection.playQueue(YouTubeQueue.radio(luckyItem.toMediaMetadata()))
+                        is Album -> {
+                            scope.launch(Dispatchers.IO) {
+                                database.albumWithSongs(luckyItem.id).first()?.let {
+                                    playerConnection.playQueue(
+                                        LocalAlbumRadio(it)
+                                    )
+                                }
+                            }
+                        }
+                        // not possible, already filtered out
+                        is Artist -> {}
+                        is Playlist -> {}
+                    }
+                } else {
+                    when (val luckyItem = allYtItems.random()) {
+                        is SongItem -> playerConnection.playQueue(YouTubeQueue.radio(luckyItem.toMediaMetadata()))
+                        is AlbumItem -> playerConnection.playQueue(YouTubeAlbumRadio(luckyItem.playlistId))
+                        is ArtistItem -> luckyItem.radioEndpoint?.let {
+                            playerConnection.playQueue(YouTubeQueue(it))
+                        }
+
+                        is PlaylistItem -> luckyItem.playEndpoint?.let {
+                            playerConnection.playQueue(YouTubeQueue(it))
+                        }
+                    }
+                }
+            }
+        } else null
+
         LazyColumn(
             state = lazylistState,
             contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
         ) {
             item(key = "brand_header") {
-                HomeBrandHeader(onSettingsClick = { navController.navigate("settings") })
+                HomeBrandHeader(
+                    onSettingsClick = { navController.navigate("settings") },
+                    onShuffleClick = playSomethingRandom,
+                )
             }
 
             item(key = "hero") {
                 val heroSong = quickPicks?.firstOrNull()
+                // Logged-out / fresh installs have no quick picks: feature the
+                // first playable item of the YouTube Music home feed instead.
+                val heroYtItem = remember(homePage) {
+                    homePage?.sections?.firstNotNullOfOrNull { section ->
+                        section.items.firstOrNull { it !is ArtistItem }
+                    }
+                }
                 if (heroSong != null) {
                     HomeHeroCard(
                         title = heroSong.song.title,
@@ -354,7 +402,37 @@ fun HomeScreen(
                         },
                         modifier = Modifier.animateItem()
                     )
-                } else if (!isLoading) {
+                } else if (heroYtItem != null) {
+                    HomeHeroCard(
+                        title = heroYtItem.title,
+                        subtitle = when (heroYtItem) {
+                            is SongItem -> heroYtItem.artists.joinToString { it.name }
+                            is AlbumItem -> heroYtItem.artists?.joinToString { it.name }.orEmpty()
+                            is PlaylistItem -> heroYtItem.author?.name.orEmpty()
+                            is ArtistItem -> ""
+                        },
+                        thumbnailUrl = heroYtItem.thumbnail,
+                        isActive = heroYtItem.id in listOf(mediaMetadata?.album?.id, mediaMetadata?.id),
+                        isPlaying = isPlaying,
+                        onPlay = {
+                            when (heroYtItem) {
+                                is SongItem -> playerConnection.playQueue(YouTubeQueue.radio(heroYtItem.toMediaMetadata()))
+                                is AlbumItem -> playerConnection.playQueue(YouTubeAlbumRadio(heroYtItem.playlistId))
+                                is PlaylistItem -> heroYtItem.playEndpoint?.let { playerConnection.playQueue(YouTubeQueue(it)) }
+                                is ArtistItem -> heroYtItem.radioEndpoint?.let { playerConnection.playQueue(YouTubeQueue(it)) }
+                            }
+                        },
+                        onClick = {
+                            when (heroYtItem) {
+                                is SongItem -> playerConnection.playQueue(YouTubeQueue(heroYtItem.endpoint ?: WatchEndpoint(videoId = heroYtItem.id), heroYtItem.toMediaMetadata()))
+                                is AlbumItem -> navController.navigate("album/${heroYtItem.id}")
+                                is PlaylistItem -> navController.navigate("online_playlist/${heroYtItem.id}")
+                                is ArtistItem -> navController.navigate("artist/${heroYtItem.id}")
+                            }
+                        },
+                        modifier = Modifier.animateItem()
+                    )
+                } else if (!isLoading && homePage == null) {
                     HomeWelcomeCard(
                         onClick = { navController.navigate(Screens.Explore.route) },
                         modifier = Modifier.animateItem()
@@ -721,48 +799,6 @@ fun HomeScreen(
                 }
             }
         }
-
-        HideOnScrollFAB(
-            visible = allLocalItems.isNotEmpty() || allYtItems.isNotEmpty(),
-            lazyListState = lazylistState,
-            icon = R.drawable.casino,
-            onClick = {
-                val local = when {
-                    allLocalItems.isNotEmpty() && allYtItems.isNotEmpty() -> Random.nextFloat() < 0.5
-                    allLocalItems.isNotEmpty() -> true
-                    else -> false
-                }
-                if (local) {
-                    when (val luckyItem = allLocalItems.random()) {
-                        is Song -> playerConnection.playQueue(YouTubeQueue.radio(luckyItem.toMediaMetadata()))
-                        is Album -> {
-                            scope.launch(Dispatchers.IO) {
-                                database.albumWithSongs(luckyItem.id).first()?.let {
-                                    playerConnection.playQueue(
-                                        LocalAlbumRadio(it)
-                                    )
-                                }
-                            }
-                        }
-                        // not possible, already filtered out
-                        is Artist -> {}
-                        is Playlist -> {}
-                    }
-                } else {
-                    when (val luckyItem = allYtItems.random()) {
-                        is SongItem -> playerConnection.playQueue(YouTubeQueue.radio(luckyItem.toMediaMetadata()))
-                        is AlbumItem -> playerConnection.playQueue(YouTubeAlbumRadio(luckyItem.playlistId))
-                        is ArtistItem -> luckyItem.radioEndpoint?.let {
-                            playerConnection.playQueue(YouTubeQueue(it))
-                        }
-
-                        is PlaylistItem -> luckyItem.playEndpoint?.let {
-                            playerConnection.playQueue(YouTubeQueue(it))
-                        }
-                    }
-                }
-            }
-        )
 
         Indicator(
             isRefreshing = isRefreshing,

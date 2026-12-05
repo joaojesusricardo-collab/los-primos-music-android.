@@ -108,7 +108,7 @@ Spec: `docs/superpowers/specs/2026-12-05-premium-redesign-design.md`.
 | Área | Implementação |
 |---|---|
 | Paleta | Meia-noite & Platina (`MidnightDark/LightColorScheme` em `ui/theme/Theme.kt`); tema por capa da música agora é opt-in |
-| Tipografia | Cinzel (OFL, `res/font/cinzel.ttf`, variável) em display/headline/titleLarge; sans no corpo |
+| Tipografia | Manrope (OFL, `res/font/manrope.ttf`, variável) em toda a escala tipográfica |
 | Navegação | 3 abas — Início · Buscar (`explore`) · Biblioteca (`library`) — em `PremiumNavigationBar` flutuante |
 | Biblioteca | `LibraryScreen` com chips (Músicas/Artistas/Álbuns/Playlists), filtro persistido em `LibraryFilterKey` |
 | Buscar | `ExploreScreen`: cards (lançamentos, humor, histórico, stats, conta) + buscas recentes |
