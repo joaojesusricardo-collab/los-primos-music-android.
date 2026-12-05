@@ -300,4 +300,5 @@
     <string name="access_enter">Entrar</string>
     <string name="access_footer">Pide tu código a quien te invitó.</string>
     <string name="access_playback_blocked">Tu acceso no está activo</string>
+    <string name="access_retry">Intentar de nuevo</string>
 </resources>

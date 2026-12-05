@@ -13,6 +13,8 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
+import com.losprimos.music.access.AccessRepository
+import com.losprimos.music.access.AccessState
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
@@ -39,6 +41,7 @@ import kotlinx.coroutines.plus
 import javax.inject.Inject
 
 class MediaLibrarySessionCallback @Inject constructor(
+    private val accessRepository: AccessRepository,
     @ApplicationContext val context: Context,
     val database: MusicDatabase,
     val downloadUtil: DownloadUtil,
@@ -195,6 +198,9 @@ class MediaLibrarySessionCallback @Inject constructor(
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = scope.future {
         // Play from Android Auto
         val defaultResult = MediaSession.MediaItemsWithStartPosition(emptyList(), startIndex, startPositionMs)
+        if (!accessRepository.state.first { it !is AccessState.Loading }.let { it is AccessState.Granted }) {
+            return@future defaultResult
+        }
         val path = mediaItems.firstOrNull()?.mediaId?.split("/")
             ?: return@future defaultResult
         when (path.firstOrNull()) {

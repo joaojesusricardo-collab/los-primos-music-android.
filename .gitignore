@@ -89,4 +89,5 @@ lint/tmp/
 /app/release/output-metadata.json
 
 .kotlin
-output-metadata.json*.apk
+output-metadata.json
+*.apk

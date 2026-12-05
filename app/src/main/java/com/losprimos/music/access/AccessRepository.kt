@@ -44,6 +44,7 @@ class AccessRepository(
         val next = when {
             prefs[AccessTokenKey] == null -> AccessState.Denied(prefs[AccessDeniedReasonKey] ?: AccessState.REASON_NONE)
             prefs[AccessStatusKey] == AccessState.REASON_OFFLINE_GRACE_EXPIRED -> AccessState.Denied(AccessState.REASON_OFFLINE_GRACE_EXPIRED)
+            prefs[AccessStatusKey] == AccessState.REASON_BLOCKED -> AccessState.Denied(AccessState.REASON_BLOCKED)
             else -> AccessState.Granted
         }
         _state.value = next
@@ -99,15 +100,24 @@ class AccessRepository(
                     }
                     AccessState.Granted
                 }
-                "blocked", "expired", "revoked" -> {
+                // Blocked keeps the token: unblocking in the panel lets the user back in without retyping the code.
+                "blocked" -> {
+                    dataStore.edit { it[AccessStatusKey] = AccessState.REASON_BLOCKED }
+                    AccessState.Denied(AccessState.REASON_BLOCKED)
+                }
+                "expired", "revoked" -> {
                     clear(result.value.status)
                     AccessState.Denied(result.value.status)
                 }
                 else -> offlineDecision(prefs)
             }
-            is AccessResult.Failure -> when (result.httpStatus) {
-                401, 403 -> { clear(AccessState.REASON_REVOKED); AccessState.Denied(AccessState.REASON_REVOKED) }
-                else -> offlineDecision(prefs)
+            // Only the API's own JSON "unauthorized" means the token is dead. A 401/403 HTML page
+            // from Vercel protection or a proxy is a transient failure, not a revocation.
+            is AccessResult.Failure -> if (result.code == "unauthorized") {
+                clear(AccessState.REASON_REVOKED)
+                AccessState.Denied(AccessState.REASON_REVOKED)
+            } else {
+                offlineDecision(prefs)
             }
             is AccessResult.Network -> offlineDecision(prefs)
         }

@@ -39,6 +39,21 @@ class AccessGateViewModel @Inject constructor(
         _uiState.update { it.copy(code = cleaned, error = null) }
     }
 
+    /** Re-checks the token with the server (used after the offline grace ran out). */
+    fun retryValidation() {
+        if (_uiState.value.loading) return
+        _uiState.update { it.copy(loading = true, error = null) }
+        viewModelScope.launch {
+            val state = repository.validateNow(deviceInfo.appVersion)
+            _uiState.update {
+                it.copy(
+                    loading = false,
+                    error = if (state is com.losprimos.music.access.AccessState.Denied && state.reason == "offline_grace_expired") MESSAGE_NETWORK else null,
+                )
+            }
+        }
+    }
+
     fun submit() {
         val current = _uiState.value
         if (current.loading) return

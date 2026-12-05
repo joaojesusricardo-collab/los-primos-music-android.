@@ -440,17 +440,21 @@ class MusicService : MediaLibraryService(),
     }
 
     /** True when this install may play. Shows a toast and returns false otherwise. */
-    private fun accessGranted(): Boolean {
+    private fun accessGranted(toast: Boolean = true): Boolean {
         if (accessRepository.state.value is AccessState.Denied) {
-            Toast.makeText(this, R.string.access_playback_blocked, Toast.LENGTH_SHORT).show()
+            if (toast) Toast.makeText(this, R.string.access_playback_blocked, Toast.LENGTH_SHORT).show()
             return false
         }
         return true
     }
 
+    /** Resolves the initial Loading state, then answers whether playback may proceed. */
+    suspend fun awaitAccessGranted(): Boolean =
+        accessRepository.state.first { it !is AccessState.Loading } is AccessState.Granted
+
     private fun observeAccess() {
         accessRepository.state.collectLatest(scope) { state ->
-            if (state is AccessState.Denied && (player.isPlaying || player.mediaItemCount > 0)) {
+            if (state is AccessState.Denied) {
                 player.stop()
                 player.clearMediaItems()
             }
@@ -458,7 +462,7 @@ class MusicService : MediaLibraryService(),
     }
 
     fun playQueue(queue: Queue, playWhenReady: Boolean = true) {
-        if (!accessGranted()) return
+        if (!accessGranted(toast = playWhenReady)) return
         if (!scope.isActive) {
             scope = CoroutineScope(Dispatchers.Main) + Job()
         }
@@ -476,6 +480,12 @@ class MusicService : MediaLibraryService(),
                 queue.getInitialStatus().filterExplicit(dataStore.get(HideExplicitKey, false))
             }
             if (queue.preloadItem != null && player.playbackState == STATE_IDLE) return@launch
+            // The access state may still have been Loading when this call started.
+            if (!awaitAccessGranted()) {
+                player.stop()
+                player.clearMediaItems()
+                return@launch
+            }
             if (initialStatus.title != null) {
                 queueTitle = initialStatus.title
             }

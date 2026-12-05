@@ -344,4 +344,5 @@
     <string name="access_enter">Enter</string>
     <string name="access_footer">Ask the person who invited you for your code.</string>
     <string name="access_playback_blocked">Your access is not active</string>
+    <string name="access_retry">Try again</string>
 </resources>

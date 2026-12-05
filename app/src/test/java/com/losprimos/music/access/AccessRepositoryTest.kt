@@ -88,13 +88,33 @@ class AccessRepositoryTest {
     }
 
     @Test
-    fun `validate blocked clears token and denies with reason`() = runBlocking {
+    fun `validate blocked keeps the token and denies with reason`() = runBlocking {
         seedToken(now)
         server.enqueue(MockResponse().setBody("""{"status":"blocked","access_expires_at":null,"server_time":"x"}"""))
         val r = repo()
         assertEquals(AccessState.Denied("blocked"), r.validateNow("6.0.0"))
-        assertNull(store.data.first()[AccessTokenKey])
+        assertEquals("tok", store.data.first()[AccessTokenKey])
         assertEquals(AccessState.Denied("blocked"), r.refreshFromStore())
+        // Unblocked in the panel: next validation lets the user in without retyping the code.
+        server.enqueue(MockResponse().setBody("""{"status":"active","access_expires_at":null,"server_time":"x"}"""))
+        assertEquals(AccessState.Granted, r.validateNow("6.0.0"))
+        assertEquals(AccessState.Granted, r.refreshFromStore())
+    }
+
+    @Test
+    fun `validate revoked and expired clear the token`() = runBlocking {
+        seedToken(now)
+        server.enqueue(MockResponse().setBody("""{"status":"revoked","access_expires_at":null,"server_time":"x"}"""))
+        assertEquals(AccessState.Denied("revoked"), repo().validateNow("6.0.0"))
+        assertNull(store.data.first()[AccessTokenKey])
+    }
+
+    @Test
+    fun `403 html from a proxy is treated as offline not revoked`() = runBlocking {
+        seedToken(now - day)
+        server.enqueue(MockResponse().setResponseCode(403).setBody("<html>challenge</html>"))
+        assertEquals(AccessState.Granted, repo().validateNow("6.0.0"))
+        assertEquals("tok", store.data.first()[AccessTokenKey])
     }
 
     @Test
@@ -124,7 +144,7 @@ class AccessRepositoryTest {
     }
 
     @Test
-    fun `revoked token (401) clears and denies revoked`() = runBlocking {
+    fun `json unauthorized (401) clears and denies revoked`() = runBlocking {
         seedToken(now)
         server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":"unauthorized","message":"x"}"""))
         assertEquals(AccessState.Denied("revoked"), repo().validateNow("6.0.0"))

@@ -23,6 +23,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -125,6 +126,12 @@ fun AccessGateScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                if (deniedReason == AccessState.REASON_OFFLINE_GRACE_EXPIRED || deniedReason == AccessState.REASON_BLOCKED) {
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = viewModel::retryValidation, enabled = !ui.loading) {
+                        Text(stringResource(R.string.access_retry))
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
             }
