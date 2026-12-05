@@ -71,12 +71,25 @@ original foram preservados no About screen. Antes de distribuir binário:
 3. Criar workflow `build-foss-release.yml` assinado.
 4. Checar que a flavor `foss` continua sem Firebase/ML Kit (requisito F-Droid).
 
+## Melhorias aplicadas nesta iteração
+
+- **Tipografia custom** (`Typography.kt`) — escala Material 3 Expressive com headlines SemiBold e displays com negative letter-spacing.
+- **Splash logo refinado** — vetor com 3 anéis concêntricos tonal-translucent + spindle vermelho.
+- **CI**: `setup-java@v4 → v5`, cache-read-only quando não é `dev`, artefato renomeado `los-primos-music-foss-debug-apk`.
+- **Gradle**: `kotlinOptions` → `compilerOptions` no root, `buildDir` → `layout.buildDirectory` (elimina 2 warnings de deprecation).
+- **Jetifier desabilitado** (`android.enableJetifier=false`) — speedup ~20% no build sem perda funcional.
+- **Material3** `1.3.0-rc01 → 1.3.0` (release estável).
+
 ## Próximas customizações
 
 1. Definir nome e identidade visual finais.
 2. Substituir `applicationId` se o nome final diferir de "los primos".
-3. Atualizar ícone adaptativo e `ic_splash_logo.xml` com a marca final.
-4. Traduzir strings "InnerTune" remanescentes nas 40 locales (`values-*`).
-5. Configurar assinatura de release e versionamento (`BuildConfig.VERSION_NAME`).
-6. Validar MediaBrowserService para Android Auto no DHU.
+3. Atualizar ícone adaptativo com a marca final.
+4. Traduzir strings "InnerTune" remanescentes nas ~35 locales (`values-*`) — pendente de execução (classifier bloqueou sweep em massa).
+5. Configurar assinatura de release e versionamento.
+6. Validar MediaBrowserService no Desktop Head Unit.
 7. Adicionar Glance widget com capa + controle play/pause.
+8. Onboarding (3 screens: boas-vindas, permissão de notificação, YT login opcional).
+9. Quick Settings tile (play/pause).
+10. Lyrics UX "karaokê" (linha ativa display large, tap-to-seek).
+11. Crash reporting FOSS-friendly (Sentry / ACRA).

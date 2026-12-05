@@ -46,7 +46,7 @@ fun LosPrimosTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = MaterialTheme.typography,
+        typography = LosPrimosTypography,
         content = content
     )
 }
