@@ -39,6 +39,8 @@ import androidx.media3.exoplayer.analytics.PlaybackStatsListener
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import java.util.concurrent.TimeUnit
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.mkv.MatroskaExtractor
@@ -610,6 +612,9 @@ class MusicService : MediaLibraryService(),
                             OkHttpDataSource.Factory(
                                 OkHttpClient.Builder()
                                     .proxy(YouTube.proxy)
+                                    .connectTimeout(20, TimeUnit.SECONDS)
+                                    .readTimeout(30, TimeUnit.SECONDS)
+                                    .retryOnConnectionFailure(true)
                                     .build()
                             )
                         )
@@ -638,8 +643,14 @@ class MusicService : MediaLibraryService(),
             // Check whether format exists so that users from older version can view format details
             // There may be inconsistent between the downloaded file and the displayed info if user change audio quality frequently
             val playedFormat = runBlocking(Dispatchers.IO) { database.format(mediaId).first() }
+            // One extra attempt on a timeout: on weak signal the first
+            // InnerTube call often stalls while the retry goes through.
             val playerResponse = runBlocking(Dispatchers.IO) {
-                YouTube.player(mediaId)
+                var result = YouTube.player(mediaId)
+                if (result.exceptionOrNull() is SocketTimeoutException) {
+                    result = YouTube.player(mediaId)
+                }
+                result
             }.getOrElse { throwable ->
                 when (throwable) {
                     is ConnectException, is UnknownHostException -> {
@@ -702,7 +713,7 @@ class MusicService : MediaLibraryService(),
             ExtractorsFactory {
                 arrayOf(MatroskaExtractor(), FragmentedMp4Extractor())
             }
-        )
+        ).setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(6))
 
     private fun createRenderersFactory() =
         object : DefaultRenderersFactory(this) {

@@ -19,6 +19,7 @@ import io.ktor.util.encodeBase64
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import java.net.Proxy
+import java.util.concurrent.TimeUnit
 import java.util.*
 
 /**
@@ -67,8 +68,16 @@ class InnerTube {
             deflate(0.8F)
         }
 
-        if (proxy != null) {
-            engine {
+        engine {
+            // Mobile networks with weak signal routinely exceed OkHttp's
+            // 10 s defaults; a slow answer beats a SocketTimeoutException.
+            config {
+                connectTimeout(20, TimeUnit.SECONDS)
+                readTimeout(30, TimeUnit.SECONDS)
+                writeTimeout(30, TimeUnit.SECONDS)
+                retryOnConnectionFailure(true)
+            }
+            if (this@InnerTube.proxy != null) {
                 proxy = this@InnerTube.proxy
             }
         }
