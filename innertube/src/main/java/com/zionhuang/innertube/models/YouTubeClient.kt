@@ -36,6 +36,15 @@ data class YouTubeClient(
             userAgent = USER_AGENT_ANDROID
         )
 
+        // Does not require PO token for audio streams (as of 2025); primary client for playback
+        val ANDROID_VR = YouTubeClient(
+            clientName = "ANDROID_VR",
+            clientVersion = "1.61.48",
+            api_key = "AIzaSyA8eiZmM1FaDVjRy-df2KTyQ_vz_yYM39w",
+            userAgent = "com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1; Cronet/132.0.6808.3)",
+            osVersion = "12",
+        )
+
         val ANDROID = YouTubeClient(
             clientName = "ANDROID",
             clientVersion = "17.13.3",
