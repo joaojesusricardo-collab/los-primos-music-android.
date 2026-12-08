@@ -13,6 +13,7 @@ import com.zionhuang.innertube.models.SongItem
 import com.zionhuang.innertube.models.WatchEndpoint
 import com.zionhuang.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
 import com.zionhuang.innertube.models.YouTubeClient.Companion.ANDROID_MUSIC
+import com.zionhuang.innertube.models.YouTubeClient.Companion.ANDROID_VR
 import com.zionhuang.innertube.models.YouTubeClient.Companion.IOS
 import com.zionhuang.innertube.models.YouTubeClient.Companion.TVHTML5
 import com.zionhuang.innertube.models.YouTubeClient.Companion.WEB
@@ -430,16 +431,24 @@ object YouTube {
     }
 
     suspend fun player(videoId: String, playlistId: String? = null): Result<PlayerResponse> = runCatching {
-        var playerResponse: PlayerResponse
-        if (this.cookie != null) { // if logged in: try ANDROID_MUSIC client first because IOS client does not play age restricted songs
-            playerResponse = innerTube.player(ANDROID_MUSIC, videoId, playlistId).body<PlayerResponse>()
-            if (playerResponse.playabilityStatus.status == "OK") {
-                return@runCatching playerResponse
+        // Try several clients in order; a failure (exception, bad status or no usable audio URL) falls through to the next.
+        var playerResponse: PlayerResponse? = null
+        val clients = buildList {
+            add(ANDROID_VR)
+            if (cookie != null) add(ANDROID_MUSIC) // logged in: also plays age restricted songs
+            add(IOS)
+        }
+        for (client in clients) {
+            val response = runCatching { innerTube.player(client, videoId, playlistId).body<PlayerResponse>() }.getOrNull() ?: continue
+            if (playerResponse == null) playerResponse = response
+            val hasAudioUrl = response.streamingData?.adaptiveFormats?.any { it.isAudio && it.url != null } == true
+            if (response.playabilityStatus.status == "OK" && hasAudioUrl) {
+                return@runCatching response
             }
         }
-        playerResponse = innerTube.player(IOS, videoId, playlistId).body<PlayerResponse>()
-        if (playerResponse.playabilityStatus.status == "OK") {
-            return@runCatching playerResponse
+        if (playerResponse == null) {
+            // all requests failed with exceptions: surface the real error
+            playerResponse = innerTube.player(IOS, videoId, playlistId).body<PlayerResponse>()
         }
         val safePlayerResponse = innerTube.player(TVHTML5, videoId, playlistId).body<PlayerResponse>()
         if (safePlayerResponse.playabilityStatus.status != "OK") {
