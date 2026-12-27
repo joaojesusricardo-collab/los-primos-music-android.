@@ -82,7 +82,7 @@ android {
         jvmToolchain(17)
     }
     kotlinOptions {
-        freeCompilerArgs = freeCompilerArgs + "-Xcontext-receivers"
+        freeCompilerArgs = freeCompilerArgs + listOf("-Xcontext-receivers", "-Xskip-metadata-version-check") // NewPipeExtractor is built with a newer Kotlin
         jvmTarget = "17"
     }
     testOptions {
