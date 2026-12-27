@@ -150,6 +150,7 @@ dependencies {
     kapt(libs.hilt.compiler)
 
     implementation(projects.innertube)
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.2")
     implementation(projects.kugou)
     implementation(projects.lrclib)
     implementation(projects.kizzy)

@@ -638,9 +638,13 @@ class MusicService : MediaLibraryService(),
             // Check whether format exists so that users from older version can view format details
             // There may be inconsistent between the downloaded file and the displayed info if user change audio quality frequently
             val playedFormat = runBlocking(Dispatchers.IO) { database.format(mediaId).first() }
-            val playerResponse = runBlocking(Dispatchers.IO) {
-                YouTube.player(mediaId)
-            }.getOrElse { throwable ->
+            val innerTubeResult = runBlocking(Dispatchers.IO) { YouTube.player(mediaId) }
+            val innerTubeOk = innerTubeResult.getOrNull()?.let { r ->
+                r.playabilityStatus.status == "OK" && r.streamingData?.adaptiveFormats?.any { it.isAudio && it.url != null } == true
+            } == true
+            // InnerTube clients all failed (403 / bot check): resolve the stream with NewPipeExtractor
+            val fallbackResponse = if (innerTubeOk) null else runBlocking(Dispatchers.IO) { NewPipeFallback.player(mediaId) }
+            val playerResponse = (if (fallbackResponse != null) Result.success(fallbackResponse) else innerTubeResult).getOrElse { throwable ->
                 when (throwable) {
                     is ConnectException, is UnknownHostException -> {
                         throw PlaybackException(getString(R.string.error_no_internet), throwable, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
