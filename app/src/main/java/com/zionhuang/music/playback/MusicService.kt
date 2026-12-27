@@ -51,6 +51,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import com.zionhuang.innertube.YouTube
+import com.zionhuang.newpipe.NewPipeFallback
 import com.zionhuang.innertube.models.SongItem
 import com.zionhuang.innertube.models.WatchEndpoint
 import com.zionhuang.innertube.models.response.PlayerResponse
@@ -92,11 +93,11 @@ import com.zionhuang.music.extensions.toMediaItem
 import com.zionhuang.music.lyrics.LyricsHelper
 import com.zionhuang.music.models.PersistQueue
 import com.zionhuang.music.models.toMediaMetadata
-import com.zionhuang.music.playback.queues.EmptyQueue
-import com.zionhuang.music.playback.queues.ListQueue
-import com.zionhuang.music.playback.queues.Queue
-import com.zionhuang.music.playback.queues.YouTubeQueue
-import com.zionhuang.music.playback.queues.filterExplicit
+
+
+
+
+
 import com.zionhuang.music.utils.CoilBitmapLoader
 import com.zionhuang.music.utils.DiscordRPC
 import com.zionhuang.music.utils.dataStore

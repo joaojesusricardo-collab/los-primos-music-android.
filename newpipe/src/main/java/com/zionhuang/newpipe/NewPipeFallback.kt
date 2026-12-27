@@ -1,4 +1,4 @@
-package com.zionhuang.music.playback
+package com.zionhuang.newpipe
 
 import com.zionhuang.innertube.models.ResponseContext
 import com.zionhuang.innertube.models.response.PlayerResponse
@@ -12,7 +12,6 @@ import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfo
-import timber.log.Timber
 import java.util.concurrent.TimeUnit
 
 /**
@@ -103,5 +102,5 @@ object NewPipeFallback {
             ),
             videoDetails = null,
         )
-    }.onFailure { Timber.w(it, "NewPipe fallback failed for %s", videoId) }.getOrNull()
+    }.onFailure { java.util.logging.Logger.getLogger("NewPipeFallback").warning("failed for $videoId: $it") }.getOrNull()
 }
