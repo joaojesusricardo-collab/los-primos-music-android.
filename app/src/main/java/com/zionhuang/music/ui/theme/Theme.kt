@@ -55,7 +55,7 @@ private val LosPrimosColorScheme = darkColorScheme(
 )
 
 @Composable
-fun InnerTuneTheme(
+fun LosPrimosTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,

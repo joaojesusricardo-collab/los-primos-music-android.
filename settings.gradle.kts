@@ -10,7 +10,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "InnerTune"
+rootProject.name = "LosPrimos"
 include(":app")
 include(":innertube")
 include(":kugou")
