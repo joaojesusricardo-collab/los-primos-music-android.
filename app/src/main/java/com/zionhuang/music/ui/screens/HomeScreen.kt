@@ -39,6 +39,22 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.painterResource
+import com.zionhuang.music.ui.theme.LpWine
+import com.zionhuang.music.ui.theme.LpGold
+import com.zionhuang.music.ui.theme.LpGoldBright
+import com.zionhuang.music.ui.theme.LpInk
+import com.zionhuang.music.ui.theme.LpSand
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -329,6 +345,16 @@ fun HomeScreen(
             state = lazylistState,
             contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
         ) {
+            item(key = "stage") {
+                HomeStage(
+                    title = mediaMetadata?.title,
+                    artist = mediaMetadata?.artists?.joinToString { it.name },
+                    isPlaying = isPlaying,
+                    onTogglePlay = { playerConnection.player.togglePlayPause() },
+                    modifier = Modifier.animateItem()
+                )
+            }
+
             item {
                 Row(
                     modifier = Modifier
@@ -773,5 +799,82 @@ fun HomeScreen(
                 .align(Alignment.TopCenter)
                 .padding(LocalPlayerAwareWindowInsets.current.asPaddingValues()),
         )
+    }
+}
+
+// Palco vinho com o logo original e "Continuar ouvindo" (protótipo v4)
+@Composable
+private fun HomeStage(
+    title: String?,
+    artist: String?,
+    isPlaying: Boolean,
+    onTogglePlay: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(LpWine)
+            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
+            .padding(bottom = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Image(
+            painter = painterResource(R.drawable.logo_los_primos),
+            contentDescription = stringResource(R.string.app_name),
+            modifier = Modifier
+                .padding(top = 20.dp)
+                .fillMaxWidth(0.86f)
+                .widthIn(max = 380.dp)
+        )
+
+        if (title != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 14.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.continue_listening),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = LpSand
+                    )
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = LpGoldBright,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!artist.isNullOrEmpty()) {
+                        Text(
+                            text = artist,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LpSand,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Spacer(Modifier.width(16.dp))
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(LpGold)
+                        .clickable(onClick = onTogglePlay)
+                ) {
+                    Icon(
+                        painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
+                        contentDescription = null,
+                        tint = LpInk,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+            }
+        }
     }
 }

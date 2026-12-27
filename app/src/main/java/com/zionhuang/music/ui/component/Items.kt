@@ -30,6 +30,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -77,6 +78,8 @@ import com.zionhuang.music.db.entities.Playlist
 import com.zionhuang.music.db.entities.Song
 import com.zionhuang.music.models.MediaMetadata
 import com.zionhuang.music.playback.queues.LocalAlbumRadio
+import com.zionhuang.music.ui.theme.LpGold
+import com.zionhuang.music.ui.theme.LpInk
 import com.zionhuang.music.utils.joinByBullet
 import com.zionhuang.music.utils.makeTimeString
 import com.zionhuang.music.utils.reportException
@@ -94,42 +97,52 @@ inline fun ListItem(
     modifier: Modifier = Modifier,
     title: String,
     noinline subtitle: (@Composable RowScope.() -> Unit)? = null,
-    thumbnailContent: @Composable () -> Unit,
-    trailingContent: @Composable RowScope.() -> Unit = {},
+    isActive: Boolean = false,
+    textOnly: Boolean = false,
+    crossinline thumbnailContent: @Composable () -> Unit,
+    crossinline trailingContent: @Composable RowScope.() -> Unit = {},
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .height(ListItemHeight)
-            .padding(horizontal = 6.dp),
+    // Faixa atual: linha dourada com texto escuro (protótipo v4)
+    CompositionLocalProvider(
+        LocalContentColor provides if (isActive) LpInk else LocalContentColor.current
     ) {
-        Box(
-            modifier = Modifier.padding(6.dp),
-            contentAlignment = Alignment.Center
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = modifier
+                .height(ListItemHeight)
+                .then(if (isActive) Modifier.background(LpGold) else Modifier)
+                .padding(horizontal = 6.dp),
         ) {
-            thumbnailContent()
-        }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 6.dp)
-        ) {
-            Text(
-                text = title,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            if (subtitle != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    subtitle()
+            if (!textOnly) {
+                Box(
+                    modifier = Modifier.padding(6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    thumbnailContent()
                 }
             }
-        }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = if (textOnly) 14.dp else 6.dp)
+            ) {
+                Text(
+                    text = title,
+                    fontSize = if (textOnly) 18.sp else 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
 
-        trailingContent()
+                if (subtitle != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        subtitle()
+                    }
+                }
+            }
+
+            trailingContent()
+        }
     }
 }
 
@@ -140,17 +153,21 @@ fun ListItem(
     title: String,
     subtitle: String?,
     badges: @Composable RowScope.() -> Unit = {},
+    isActive: Boolean = false,
+    textOnly: Boolean = false,
     thumbnailContent: @Composable () -> Unit,
     trailingContent: @Composable RowScope.() -> Unit = {},
 ) = ListItem(
     title = title,
+    isActive = isActive,
+    textOnly = textOnly,
     subtitle = {
         badges()
 
         if (!subtitle.isNullOrEmpty()) {
             Text(
                 text = subtitle,
-                color = MaterialTheme.colorScheme.secondary,
+                color = if (isActive) LpInk else MaterialTheme.colorScheme.secondary,
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -273,6 +290,8 @@ fun SongListItem(
         makeTimeString(song.song.duration * 1000L)
     ),
     badges = badges,
+    isActive = isActive,
+    textOnly = true,
     thumbnailContent = {
         ItemThumbnail(
             thumbnailUrl = song.song.thumbnailUrl,
@@ -606,6 +625,8 @@ fun MediaMetadataListItem(
         makeTimeString(mediaMetadata.duration * 1000L)
     ),
     badges = badges,
+    isActive = isActive,
+    textOnly = true,
     thumbnailContent = {
         ItemThumbnail(
             thumbnailUrl = mediaMetadata.thumbnailUrl,
@@ -657,6 +678,8 @@ fun YouTubeListItem(
         is PlaylistItem -> joinByBullet(item.author?.name, item.songCountText)
     },
     badges = badges,
+    isActive = isActive,
+    textOnly = item is SongItem,
     thumbnailContent = {
         ItemThumbnail(
             thumbnailUrl = item.thumbnail,

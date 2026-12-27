@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +41,7 @@ import androidx.media3.common.Player
 import coil.compose.AsyncImage
 import com.zionhuang.music.LocalPlayerConnection
 import com.zionhuang.music.R
+import com.zionhuang.music.ui.theme.LpGold
 import com.zionhuang.music.constants.MiniPlayerHeight
 import com.zionhuang.music.constants.ThumbnailCornerRadius
 import com.zionhuang.music.extensions.togglePlayPause
@@ -69,7 +71,9 @@ fun MiniPlayer(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(3.dp)
-                .align(Alignment.BottomCenter),
+                .align(Alignment.TopCenter),
+            color = LpGold,
+            trackColor = Color.Transparent,
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -82,7 +86,7 @@ fun MiniPlayer(
                     MiniMediaInfo(
                         mediaMetadata = it,
                         error = error,
-                        modifier = Modifier.padding(horizontal = 6.dp)
+                        modifier = Modifier
                     )
                 }
             }
@@ -126,13 +130,12 @@ fun MiniMediaInfo(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
     ) {
-        Box(modifier = Modifier.padding(6.dp)) {
+        Box {
             AsyncImage(
                 model = mediaMetadata.thumbnailUrl,
                 contentDescription = null,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(ThumbnailCornerRadius))
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(64.dp)
             )
             androidx.compose.animation.AnimatedVisibility(
                 visible = error != null,
@@ -141,11 +144,8 @@ fun MiniMediaInfo(
             ) {
                 Box(
                     Modifier
-                        .size(48.dp)
-                        .background(
-                            color = Color.Black.copy(alpha = 0.6f),
-                            shape = RoundedCornerShape(ThumbnailCornerRadius)
-                        )
+                        .size(64.dp)
+                        .background(color = Color.Black.copy(alpha = 0.6f))
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.info),
@@ -166,7 +166,7 @@ fun MiniMediaInfo(
             Text(
                 text = mediaMetadata.title,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 16.sp,
+                fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

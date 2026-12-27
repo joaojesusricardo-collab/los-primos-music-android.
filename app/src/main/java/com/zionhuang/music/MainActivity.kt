@@ -239,38 +239,14 @@ class MainActivity : ComponentActivity() {
             val useDarkTheme = remember(darkTheme, isSystemInDarkTheme) {
                 if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
             }
-            LaunchedEffect(useDarkTheme) {
-                setSystemBarAppearance(useDarkTheme)
-            }
-            var themeColor by rememberSaveable(stateSaver = ColorSaver) {
-                mutableStateOf(DefaultThemeColor)
-            }
-
-            LaunchedEffect(playerConnection, enableDynamicTheme, isSystemInDarkTheme) {
-                val playerConnection = playerConnection
-                if (!enableDynamicTheme || playerConnection == null) {
-                    themeColor = DefaultThemeColor
-                    return@LaunchedEffect
-                }
-                playerConnection.service.currentMediaMetadata.collectLatest { song ->
-                    themeColor = if (song != null) {
-                        withContext(Dispatchers.IO) {
-                            val result = imageLoader.execute(
-                                ImageRequest.Builder(this@MainActivity)
-                                    .data(song.thumbnailUrl)
-                                    .allowHardware(false) // pixel access is not supported on Config#HARDWARE bitmaps
-                                    .build()
-                            )
-                            (result.drawable as? BitmapDrawable)?.bitmap?.extractThemeColor() ?: DefaultThemeColor
-                        }
-                    } else DefaultThemeColor
-                }
+            // Identidade fixa (preto/ouro/vinho): barras do sistema sempre com ícones claros.
+            LaunchedEffect(Unit) {
+                setSystemBarAppearance(true)
             }
 
             InnerTuneTheme(
                 darkTheme = useDarkTheme,
-                pureBlack = pureBlack,
-                themeColor = themeColor
+                pureBlack = pureBlack
             ) {
                 BoxWithConstraints(
                     modifier = Modifier
