@@ -1,7 +1,6 @@
 package com.zionhuang.innertube
 
 import com.zionhuang.innertube.encoder.brotli
-import com.zionhuang.innertube.models.Context
 import com.zionhuang.innertube.models.YouTubeClient
 import com.zionhuang.innertube.models.YouTubeLocale
 import com.zionhuang.innertube.models.body.*
@@ -27,6 +26,7 @@ import java.util.*
  */
 class InnerTube {
     private var httpClient = createClient()
+    private var ipv6HttpClient = createClient(ipv6 = true)
 
     var locale = YouTubeLocale(
         gl = Locale.getDefault().country,
@@ -44,13 +44,15 @@ class InnerTube {
         set(value) {
             field = value
             httpClient.close()
+            ipv6HttpClient.close()
             httpClient = createClient()
+            ipv6HttpClient = createClient(ipv6 = true)
         }
 
     var useLoginForBrowse: Boolean = false
 
     @OptIn(ExperimentalSerializationApi::class)
-    private fun createClient() = HttpClient(OkHttp) {
+    private fun createClient(ipv6: Boolean = false) = HttpClient(OkHttp) {
         expectSuccess = true
 
         install(ContentNegotiation) {
@@ -67,9 +69,10 @@ class InnerTube {
             deflate(0.8F)
         }
 
-        if (proxy != null) {
-            engine {
-                proxy = this@InnerTube.proxy
+        engine {
+            proxy = this@InnerTube.proxy
+            config {
+                dns(PreferredFamilyDns(ipv6))
             }
         }
 
@@ -82,7 +85,7 @@ class InnerTube {
         contentType(ContentType.Application.Json)
         headers {
             append("X-Goog-Api-Format-Version", "1")
-            append("X-YouTube-Client-Name", client.clientName)
+            append("X-YouTube-Client-Name", client.clientId ?: client.clientName)
             append("X-YouTube-Client-Version", client.clientVersion)
             append("x-origin", "https://music.youtube.com")
             if (client.referer != null) {
@@ -125,29 +128,18 @@ class InnerTube {
         client: YouTubeClient,
         videoId: String,
         playlistId: String?,
-    ) = httpClient.post("player") {
-        ytClient(client, setLogin = true)
+        visitorData: String?,
+        ipv6: Boolean = false,
+    ) = (if (ipv6) ipv6HttpClient else httpClient).post("player") {
+        ytClient(client) // the clients used for playback don't support account cookies
         setBody(
             PlayerBody(
-                context = client.toContext(locale, visitorData).let {
-                    if (client == YouTubeClient.TVHTML5) {
-                        it.copy(
-                            thirdParty = Context.ThirdParty(
-                                embedUrl = "https://www.youtube.com/watch?v=${videoId}"
-                            )
-                        )
-                    } else it
-                },
+                context = client.toContext(locale, visitorData),
                 videoId = videoId,
                 playlistId = playlistId
             )
         )
     }
-
-    suspend fun pipedStreams(videoId: String) =
-        httpClient.get("https://pipedapi.kavin.rocks/streams/${videoId}") {
-            contentType(ContentType.Application.Json)
-        }
 
     suspend fun browse(
         client: YouTubeClient,

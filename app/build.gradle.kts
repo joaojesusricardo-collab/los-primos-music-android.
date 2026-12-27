@@ -82,7 +82,7 @@ android {
         jvmToolchain(17)
     }
     kotlinOptions {
-        freeCompilerArgs = freeCompilerArgs + listOf("-Xcontext-receivers")
+        freeCompilerArgs = freeCompilerArgs + "-Xcontext-receivers"
         jvmTarget = "17"
     }
     testOptions {
@@ -150,7 +150,6 @@ dependencies {
     kapt(libs.hilt.compiler)
 
     implementation(projects.innertube)
-    implementation(projects.newpipe)
     implementation(projects.kugou)
     implementation(projects.lrclib)
     implementation(projects.kizzy)
@@ -169,9 +168,4 @@ dependencies {
     "fullImplementation"(libs.opencc4j)
 
     implementation(libs.timber)
-}
-
-// The "full" flavor gets the same protobuf classes from Firebase (protolite-well-known-types); avoid duplicates with NewPipeExtractor.
-configurations.matching { it.name.startsWith("full") }.configureEach {
-    exclude(group = "com.google.protobuf", module = "protobuf-javalite")
 }

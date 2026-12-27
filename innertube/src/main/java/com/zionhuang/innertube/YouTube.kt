@@ -12,11 +12,9 @@ import com.zionhuang.innertube.models.SearchSuggestions
 import com.zionhuang.innertube.models.SongItem
 import com.zionhuang.innertube.models.WatchEndpoint
 import com.zionhuang.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
-import com.zionhuang.innertube.models.YouTubeClient.Companion.ANDROID_MUSIC
+import com.zionhuang.innertube.models.YouTubeClient
 import com.zionhuang.innertube.models.YouTubeClient.Companion.ANDROID_VR
-import com.zionhuang.innertube.models.YouTubeClient.Companion.ANDROID_VR_OLD
-import com.zionhuang.innertube.models.YouTubeClient.Companion.IOS
-import com.zionhuang.innertube.models.YouTubeClient.Companion.TVHTML5
+import com.zionhuang.innertube.models.YouTubeClient.Companion.VISIONOS
 import com.zionhuang.innertube.models.YouTubeClient.Companion.WEB
 import com.zionhuang.innertube.models.YouTubeClient.Companion.WEB_REMIX
 import com.zionhuang.innertube.models.YouTubeLocale
@@ -28,7 +26,6 @@ import com.zionhuang.innertube.models.response.GetQueueResponse
 import com.zionhuang.innertube.models.response.GetSearchSuggestionsResponse
 import com.zionhuang.innertube.models.response.GetTranscriptResponse
 import com.zionhuang.innertube.models.response.NextResponse
-import com.zionhuang.innertube.models.response.PipedResponse
 import com.zionhuang.innertube.models.response.PlayerResponse
 import com.zionhuang.innertube.models.response.SearchResponse
 import com.zionhuang.innertube.pages.AlbumPage
@@ -52,10 +49,15 @@ import com.zionhuang.innertube.pages.SearchSummary
 import com.zionhuang.innertube.pages.SearchSummaryPage
 import io.ktor.client.call.body
 import io.ktor.client.statement.bodyAsText
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Request
+import java.io.IOException
 import java.net.Proxy
 
 /**
@@ -85,6 +87,7 @@ object YouTube {
         get() = innerTube.proxy
         set(value) {
             innerTube.proxy = value
+            streamCheckCalls = StreamCallFactory(value)
         }
     var useLoginForBrowse: Boolean
         get() = innerTube.useLoginForBrowse
@@ -432,53 +435,75 @@ object YouTube {
             }
     }
 
+    /** The visitorData and IP family that last gave a stream that plays to the end; kept for the next songs. */
+    private data class PlaybackIdentity(val visitorData: String, val ipv6: Boolean)
+
+    @Volatile
+    private var playbackIdentity: PlaybackIdentity? = null
+    private var streamCheckCalls = StreamCallFactory(proxy = null)
+
+    /**
+     * YouTube distrusts some visitorData: with those, VISIONOS either gets the bot check or gets URLs that turn
+     * into 403 after the first megabyte. So each answer is checked at the end of the stream, and another
+     * visitorData is tried until one passes, over IPv4 first and then IPv6.
+     */
     suspend fun player(videoId: String, playlistId: String? = null): Result<PlayerResponse> = runCatching {
-        // Try several clients in order; a failure (exception, bad status or no usable audio URL) falls through to the next.
-        var playerResponse: PlayerResponse? = null
-        val clients = buildList {
-            add(ANDROID_VR)
-            add(ANDROID_VR_OLD)
-            if (cookie != null) add(ANDROID_MUSIC) // logged in: also plays age restricted songs
-            add(IOS)
-            add(WEB_REMIX) // last resort; often 403 without PO token
-        }
+        var refusal: PlayerResponse? = null
         var lastError: Throwable? = null
-        for (client in clients) {
-            val response = runCatching { innerTube.player(client, videoId, playlistId).body<PlayerResponse>() }
-                .onFailure {
-                    lastError = it // 403/400 etc: try next client
-                    playerLog.warning("${client.clientName} ${client.clientVersion} failed: ${it.message}")
-                }
-                .getOrNull() ?: continue
-            playerLog.info("${client.clientName} ${client.clientVersion}: ${response.playabilityStatus.status} ${response.playabilityStatus.reason.orEmpty()}")
-            if (playerResponse == null) playerResponse = response
-            val hasAudioUrl = response.streamingData?.adaptiveFormats?.any { it.isAudio && it.url != null } == true
-            if (response.playabilityStatus.status == "OK" && hasAudioUrl) {
-                return@runCatching response
+
+        suspend fun request(client: YouTubeClient, visitorData: String?, ipv6: Boolean): PlayerResponse? {
+            val step = "${client.clientName} ${if (ipv6) "IPv6" else "IPv4"}"
+            val response = try {
+                innerTube.player(client, videoId, playlistId, visitorData, ipv6).body<PlayerResponse>()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
+                playerLog.warning("$videoId $step failed: $e")
+                return null
             }
+            val playable = response.playabilityStatus.status == "OK" && response.hasAudioUrl
+            val streamCode = if (playable) streamEndCode(response) else null
+            playerLog.info("$videoId $step: ${response.playabilityStatus.status} ${response.playabilityStatus.reason.orEmpty()} stream=$streamCode")
+            if (streamCode != null && streamCode in 200..299) return response
+            if (streamCode == null) refusal = response else lastError = IOException("Stream refused: HTTP $streamCode")
+            return null
         }
-        if (playerResponse == null) {
-            // all requests failed with exceptions: try the legacy TV path, otherwise surface the real error
-            val tv = runCatching { innerTube.player(TVHTML5, videoId, playlistId).body<PlayerResponse>() }.getOrNull()
-            if (tv == null || tv.playabilityStatus.status != "OK") throw lastError ?: IllegalStateException("No player response")
-            playerResponse = tv
+
+        val known = playbackIdentity
+        for (attempt in 0 until MAX_IDENTITY_ATTEMPTS) {
+            val identity = known.takeIf { attempt == 0 }
+                ?: PlaybackIdentity(
+                    visitorData = visitorData().onFailure { lastError = it }.getOrNull() ?: break,
+                    ipv6 = attempt >= MAX_IDENTITY_ATTEMPTS / 2
+                )
+            refusal = null
+            request(VISIONOS, identity.visitorData, identity.ipv6)?.let {
+                playbackIdentity = identity
+                return@runCatching it
+            }
+            // Refused for the video itself (removed, private, region...): another identity won't help
+            if (refusal != null && refusal?.playabilityStatus?.status != "LOGIN_REQUIRED") break
         }
-        val safePlayerResponse = runCatching { innerTube.player(TVHTML5, videoId, playlistId).body<PlayerResponse>() }.getOrNull()
-        if (safePlayerResponse == null || safePlayerResponse.playabilityStatus.status != "OK") {
-            return@runCatching playerResponse
-        }
-        val audioStreams = innerTube.pipedStreams(videoId).body<PipedResponse>().audioStreams
-        safePlayerResponse.copy(
-            streamingData = safePlayerResponse.streamingData?.copy(
-                adaptiveFormats = safePlayerResponse.streamingData.adaptiveFormats.mapNotNull { adaptiveFormat ->
-                    audioStreams.find { it.bitrate == adaptiveFormat.bitrate }?.let {
-                        adaptiveFormat.copy(
-                            url = it.url
-                        )
-                    }
-                }
-            )
-        )
+        request(ANDROID_VR, null, ipv6 = false)?.let { return@runCatching it }
+
+        refusal ?: throw lastError ?: IOException("No player response")
+    }
+
+    private val PlayerResponse.hasAudioUrl
+        get() = streamingData?.adaptiveFormats?.any { it.isAudio && it.url != null } == true
+
+    /** HTTP status for the last bytes of the stream: a refused URL still serves its first megabyte. */
+    private suspend fun streamEndCode(response: PlayerResponse): Int = withContext(Dispatchers.IO) {
+        val format = response.streamingData!!.adaptiveFormats
+            .filter { it.isAudio && it.url != null }
+            .maxBy { it.contentLength ?: 0 }
+        val length = format.contentLength ?: return@withContext 200
+        val request = Request.Builder()
+            .url(format.url!!)
+            .header("Range", "bytes=${(length - 1024).coerceAtLeast(0)}-${length - 1}")
+            .build()
+        runCatching { streamCheckCalls.newCall(request).execute().use { it.code } }.getOrDefault(0)
     }
 
     suspend fun next(endpoint: WatchEndpoint, continuation: String? = null): Result<NextResult> = runCatching {
@@ -578,7 +603,7 @@ object YouTube {
         Json.parseToJsonElement(innerTube.getSwJsData().bodyAsText().substring(5))
             .jsonArray[0]
             .jsonArray[2]
-            .jsonArray.first { (it as? JsonPrimitive)?.content?.startsWith(VISITOR_DATA_PREFIX) == true }
+            .jsonArray.first { (it as? JsonPrimitive)?.content?.let(VISITOR_DATA_REGEX::containsMatchIn) == true }
             .jsonPrimitive.content
     }
 
@@ -603,7 +628,8 @@ object YouTube {
 
     const val MAX_GET_QUEUE_SIZE = 1000
 
-    private const val VISITOR_DATA_PREFIX = "Cgt"
+    private const val MAX_IDENTITY_ATTEMPTS = 6
+    private val VISITOR_DATA_REGEX = Regex("^Cg[st]")
 
     const val DEFAULT_VISITOR_DATA = "CgtsZG1ySnZiQWtSbyiMjuGSBg%3D%3D"
 }
