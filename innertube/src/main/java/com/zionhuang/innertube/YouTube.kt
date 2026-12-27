@@ -437,9 +437,13 @@ object YouTube {
             add(ANDROID_VR)
             if (cookie != null) add(ANDROID_MUSIC) // logged in: also plays age restricted songs
             add(IOS)
+            add(WEB_REMIX) // last resort; often 403 without PO token
         }
+        var lastError: Throwable? = null
         for (client in clients) {
-            val response = runCatching { innerTube.player(client, videoId, playlistId).body<PlayerResponse>() }.getOrNull() ?: continue
+            val response = runCatching { innerTube.player(client, videoId, playlistId).body<PlayerResponse>() }
+                .onFailure { lastError = it } // 403/400 etc: try next client
+                .getOrNull() ?: continue
             if (playerResponse == null) playerResponse = response
             val hasAudioUrl = response.streamingData?.adaptiveFormats?.any { it.isAudio && it.url != null } == true
             if (response.playabilityStatus.status == "OK" && hasAudioUrl) {
@@ -447,11 +451,13 @@ object YouTube {
             }
         }
         if (playerResponse == null) {
-            // all requests failed with exceptions: surface the real error
-            playerResponse = innerTube.player(IOS, videoId, playlistId).body<PlayerResponse>()
+            // all requests failed with exceptions: try the legacy TV path, otherwise surface the real error
+            val tv = runCatching { innerTube.player(TVHTML5, videoId, playlistId).body<PlayerResponse>() }.getOrNull()
+            if (tv == null || tv.playabilityStatus.status != "OK") throw lastError ?: IllegalStateException("No player response")
+            playerResponse = tv
         }
-        val safePlayerResponse = innerTube.player(TVHTML5, videoId, playlistId).body<PlayerResponse>()
-        if (safePlayerResponse.playabilityStatus.status != "OK") {
+        val safePlayerResponse = runCatching { innerTube.player(TVHTML5, videoId, playlistId).body<PlayerResponse>() }.getOrNull()
+        if (safePlayerResponse == null || safePlayerResponse.playabilityStatus.status != "OK") {
             return@runCatching playerResponse
         }
         val audioStreams = innerTube.pipedStreams(videoId).body<PipedResponse>().audioStreams

@@ -333,4 +333,5 @@
     <string name="translation_models">Translation Models</string>
     <string name="clear_translation_models">Clear translation models</string>
     <string name="continue_listening">Continue listening</string>
+    <string name="error_playback_blocked">Playback blocked by YouTube (HTTP 403). Try again later or update the app.</string>
 </resources>

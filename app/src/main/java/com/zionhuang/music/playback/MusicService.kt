@@ -650,7 +650,12 @@ class MusicService : MediaLibraryService(),
                         throw PlaybackException(getString(R.string.error_timeout), throwable, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)
                     }
 
-                    else -> throw PlaybackException(getString(R.string.error_unknown), throwable, PlaybackException.ERROR_CODE_REMOTE_ERROR)
+                    else -> throw PlaybackException(
+                        // all clients refused the request (HTTP 403/400): say so instead of "unknown error"
+                        getString(if (throwable.message?.contains("403") == true || throwable.message?.contains("400") == true) R.string.error_playback_blocked else R.string.error_unknown),
+                        throwable,
+                        PlaybackException.ERROR_CODE_REMOTE_ERROR
+                    )
                 }
             }
             if (playerResponse.playabilityStatus.status != "OK") {
