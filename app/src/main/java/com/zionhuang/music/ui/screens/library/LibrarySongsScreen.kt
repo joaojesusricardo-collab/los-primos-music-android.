@@ -16,6 +16,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -181,6 +185,32 @@ fun LibrarySongsScreen(
                         )
                     }
                 }
+
+            }
+
+            if (!songs.isNullOrEmpty()) {
+                item(key = "shuffle", contentType = CONTENT_TYPE_HEADER) {
+
+                        Button(
+                            onClick = {
+                                playerConnection.playQueue(
+                                    ListQueue(
+                                        title = context.getString(R.string.queue_all_songs),
+                                        items = songs!!.shuffled().map { it.toMediaItem() },
+                                    )
+                                )
+                            },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.shuffle),
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(text = stringResource(R.string.shuffle), fontWeight = FontWeight.Bold)
+                        }
+                    }
             }
 
             songs?.let { songs ->
@@ -269,20 +299,6 @@ fun LibrarySongsScreen(
                 }
             }
         }
-
-        HideOnScrollFAB(
-            visible = !songs.isNullOrEmpty(),
-            lazyListState = lazyListState,
-            icon = R.drawable.shuffle,
-            onClick = {
-                playerConnection.playQueue(
-                    ListQueue(
-                        title = context.getString(R.string.queue_all_songs),
-                        items = songs!!.shuffled().map { it.toMediaItem() },
-                    )
-                )
-            }
-        )
     }
 
     if (inSelectMode) {

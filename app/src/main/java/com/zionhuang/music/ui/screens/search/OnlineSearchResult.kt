@@ -2,6 +2,7 @@ package com.zionhuang.music.ui.screens.search
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
@@ -15,6 +16,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -26,6 +29,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.zionhuang.innertube.YouTube.SearchFilter.Companion.FILTER_ALBUM
@@ -166,13 +171,45 @@ fun OnlineSearchResult(
             .asPaddingValues()
     ) {
         if (searchFilter == null) {
+            // Artistas em destaque: nomes grandes em Rakkas no topo (protótipo v4)
+            val featuredArtists = searchSummary?.summaries
+                ?.flatMap { it.items }
+                ?.filterIsInstance<ArtistItem>()
+                ?.distinctBy { it.id }
+                ?.take(4)
+                .orEmpty()
+            if (featuredArtists.isNotEmpty()) {
+                item(key = "featured_artists_title") {
+                    NavigationTitle(stringResource(R.string.filter_artists))
+                }
+                items(
+                    items = featuredArtists,
+                    key = { "featured_artist/${it.id}" }
+                ) { artist ->
+                    Text(
+                        text = artist.title,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { navController.navigate("artist/${artist.id}") }
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                    )
+                }
+            }
+
             searchSummary?.summaries?.forEach { summary ->
+                val summaryItems = summary.items.filter { it !is ArtistItem }
+                if (summaryItems.isEmpty()) return@forEach
+
                 item {
                     NavigationTitle(summary.title)
                 }
 
                 items(
-                    items = summary.items,
+                    items = summaryItems,
                     key = { "${summary.title}/${it.id}" },
                     itemContent = ytItemContent
                 )
