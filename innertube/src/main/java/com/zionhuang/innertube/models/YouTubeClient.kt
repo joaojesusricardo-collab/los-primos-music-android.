@@ -45,6 +45,15 @@ data class YouTubeClient(
             osVersion = "12",
         )
 
+        // Older VR build: sometimes accepted when the newer one is flagged
+        val ANDROID_VR_OLD = YouTubeClient(
+            clientName = "ANDROID_VR",
+            clientVersion = "1.43.32",
+            api_key = "AIzaSyA8eiZmM1FaDVjRy-df2KTyQ_vz_yYM39w",
+            userAgent = "com.google.android.apps.youtube.vr.oculus/1.43.32 (Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip",
+            osVersion = "12",
+        )
+
         val ANDROID = YouTubeClient(
             clientName = "ANDROID",
             clientVersion = "17.13.3",

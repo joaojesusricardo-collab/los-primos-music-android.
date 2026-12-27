@@ -14,6 +14,7 @@ import com.zionhuang.innertube.models.WatchEndpoint
 import com.zionhuang.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
 import com.zionhuang.innertube.models.YouTubeClient.Companion.ANDROID_MUSIC
 import com.zionhuang.innertube.models.YouTubeClient.Companion.ANDROID_VR
+import com.zionhuang.innertube.models.YouTubeClient.Companion.ANDROID_VR_OLD
 import com.zionhuang.innertube.models.YouTubeClient.Companion.IOS
 import com.zionhuang.innertube.models.YouTubeClient.Companion.TVHTML5
 import com.zionhuang.innertube.models.YouTubeClient.Companion.WEB
@@ -62,6 +63,7 @@ import java.net.Proxy
  * Modified from [ViMusic](https://github.com/vfsfitvnm/ViMusic)
  */
 object YouTube {
+    private val playerLog = java.util.logging.Logger.getLogger("YouTubePlayer")
     private val innerTube = InnerTube()
 
     var locale: YouTubeLocale
@@ -435,6 +437,7 @@ object YouTube {
         var playerResponse: PlayerResponse? = null
         val clients = buildList {
             add(ANDROID_VR)
+            add(ANDROID_VR_OLD)
             if (cookie != null) add(ANDROID_MUSIC) // logged in: also plays age restricted songs
             add(IOS)
             add(WEB_REMIX) // last resort; often 403 without PO token
@@ -442,8 +445,12 @@ object YouTube {
         var lastError: Throwable? = null
         for (client in clients) {
             val response = runCatching { innerTube.player(client, videoId, playlistId).body<PlayerResponse>() }
-                .onFailure { lastError = it } // 403/400 etc: try next client
+                .onFailure {
+                    lastError = it // 403/400 etc: try next client
+                    playerLog.warning("${client.clientName} ${client.clientVersion} failed: ${it.message}")
+                }
                 .getOrNull() ?: continue
+            playerLog.info("${client.clientName} ${client.clientVersion}: ${response.playabilityStatus.status} ${response.playabilityStatus.reason.orEmpty()}")
             if (playerResponse == null) playerResponse = response
             val hasAudioUrl = response.streamingData?.adaptiveFormats?.any { it.isAudio && it.url != null } == true
             if (response.playabilityStatus.status == "OK" && hasAudioUrl) {
