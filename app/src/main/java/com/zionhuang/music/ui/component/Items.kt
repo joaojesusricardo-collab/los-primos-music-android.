@@ -362,6 +362,7 @@ fun ArtistListItem(
     title = artist.artist.name,
     subtitle = pluralStringResource(R.plurals.n_song, artist.songCount, artist.songCount),
     badges = badges,
+    textOnly = true,
     thumbnailContent = {
         AsyncImage(
             model = artist.artist.thumbnailUrl,
@@ -453,6 +454,7 @@ fun AlbumListItem(
         album.album.year?.toString()
     ),
     badges = badges,
+    textOnly = true,
     thumbnailContent = {
         ItemThumbnail(
             thumbnailUrl = album.album.thumbnailUrl,
@@ -548,6 +550,7 @@ fun PlaylistListItem(
 ) = ListItem(
     title = playlist.playlist.name,
     subtitle = pluralStringResource(R.plurals.n_song, playlist.songCount, playlist.songCount),
+    textOnly = true,
     thumbnailContent = {
         PlaylistThumbnail(
             thumbnails = playlist.thumbnails,

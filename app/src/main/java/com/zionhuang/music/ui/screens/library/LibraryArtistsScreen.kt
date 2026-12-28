@@ -76,7 +76,7 @@ fun LibraryArtistsScreen(
 
     val gridCellSize by rememberEnumPreference(GridCellSizeKey, GridCellSize.SMALL)
     var filter by rememberEnumPreference(ArtistFilterKey, ArtistFilter.LIBRARY)
-    var viewType by rememberEnumPreference(ArtistViewTypeKey, LibraryViewType.GRID)
+    var viewType by rememberEnumPreference(ArtistViewTypeKey, LibraryViewType.LIST)
     val (sortType, onSortTypeChange) = rememberEnumPreference(ArtistSortTypeKey, ArtistSortType.CREATE_DATE)
     val (sortDescending, onSortDescendingChange) = rememberPreference(ArtistSortDescendingKey, true)
 

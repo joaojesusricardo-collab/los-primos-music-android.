@@ -15,13 +15,11 @@ import androidx.navigation.navArgument
 import com.zionhuang.music.ui.screens.artist.ArtistItemsScreen
 import com.zionhuang.music.ui.screens.artist.ArtistScreen
 import com.zionhuang.music.ui.screens.artist.ArtistSongsScreen
-import com.zionhuang.music.ui.screens.library.LibraryAlbumsScreen
-import com.zionhuang.music.ui.screens.library.LibraryArtistsScreen
-import com.zionhuang.music.ui.screens.library.LibraryPlaylistsScreen
-import com.zionhuang.music.ui.screens.library.LibrarySongsScreen
+import com.zionhuang.music.ui.screens.library.LibraryScreen
 import com.zionhuang.music.ui.screens.playlist.LocalPlaylistScreen
 import com.zionhuang.music.ui.screens.playlist.OnlinePlaylistScreen
 import com.zionhuang.music.ui.screens.search.OnlineSearchResult
+import com.zionhuang.music.ui.screens.search.SearchHomeScreen
 import com.zionhuang.music.ui.screens.settings.AboutScreen
 import com.zionhuang.music.ui.screens.settings.AppearanceSettings
 import com.zionhuang.music.ui.screens.settings.BackupAndRestore
@@ -42,17 +40,11 @@ fun NavGraphBuilder.navigationBuilder(
     composable(Screens.Home.route) {
         HomeScreen(navController)
     }
-    composable(Screens.Songs.route) {
-        LibrarySongsScreen(navController)
+    composable(Screens.Search.route) {
+        SearchHomeScreen()
     }
-    composable(Screens.Artists.route) {
-        LibraryArtistsScreen(navController)
-    }
-    composable(Screens.Albums.route) {
-        LibraryAlbumsScreen(navController)
-    }
-    composable(Screens.Playlists.route) {
-        LibraryPlaylistsScreen(navController)
+    composable(Screens.Library.route) {
+        LibraryScreen(navController)
     }
     composable("history") {
         HistoryScreen(navController)
