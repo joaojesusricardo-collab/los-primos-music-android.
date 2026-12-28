@@ -13,6 +13,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper
+import com.zionhuang.innertube.StreamCallFactory
 import com.zionhuang.innertube.YouTube
 import com.zionhuang.music.constants.AudioQuality
 import com.zionhuang.music.constants.AudioQualityKey
@@ -29,7 +30,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -44,15 +46,15 @@ class DownloadUtil @Inject constructor(
 ) {
     private val connectivityManager = context.getSystemService<ConnectivityManager>()!!
     private val audioQuality by enumPreference(context, AudioQualityKey, AudioQuality.AUTO)
-    private val songUrlCache = HashMap<String, Pair<String, Long>>()
+    private val songUrlCache = ConcurrentHashMap<String, Pair<String, Long>>()
     private val dataSourceFactory = ResolvingDataSource.Factory(
         CacheDataSource.Factory()
             .setCache(playerCache)
             .setUpstreamDataSourceFactory(
                 OkHttpDataSource.Factory(
-                    OkHttpClient.Builder()
-                        .proxy(YouTube.proxy)
-                        .build()
+                    StreamCallFactory(YouTube.proxy) { url ->
+                        songUrlCache.values.removeAll { it.first.toHttpUrlOrNull()?.toString() == url }
+                    }
                 )
             )
     ) { dataSpec ->
@@ -63,7 +65,7 @@ class DownloadUtil @Inject constructor(
             return@Factory dataSpec
         }
 
-        songUrlCache[mediaId]?.takeIf { it.second < System.currentTimeMillis() }?.let {
+        songUrlCache[mediaId]?.takeIf { it.second > System.currentTimeMillis() }?.let {
             return@Factory dataSpec.withUri(it.first.toUri())
         }
 
@@ -75,20 +77,18 @@ class DownloadUtil @Inject constructor(
             throw PlaybackException(playerResponse.playabilityStatus.reason, null, PlaybackException.ERROR_CODE_REMOTE_ERROR)
         }
 
-        val format =
-            if (playedFormat != null) {
-                playerResponse.streamingData?.adaptiveFormats?.find { it.itag == playedFormat.itag }
-            } else {
-                playerResponse.streamingData?.adaptiveFormats
-                    ?.filter { it.isAudio }
+        val format = (
+            playerResponse.streamingData?.adaptiveFormats?.find { it.itag == playedFormat?.itag && it.url != null }
+                ?: playerResponse.streamingData?.adaptiveFormats
+                    ?.filter { it.isAudio && it.url != null }
                     ?.maxByOrNull {
                         it.bitrate * when (audioQuality) {
                             AudioQuality.AUTO -> if (connectivityManager.isActiveNetworkMetered) -1 else 1
                             AudioQuality.HIGH -> 1
                             AudioQuality.LOW -> -1
                         } + (if (it.mimeType.startsWith("audio/webm")) 10240 else 0) // prefer opus stream
-                    }
-            }!!.let {
+                    }!!
+        ).let {
                 // Specify range to avoid YouTube's throttling
                 it.copy(url = "${it.url}&range=0-${it.contentLength ?: 10000000}")
             }
@@ -108,7 +108,7 @@ class DownloadUtil @Inject constructor(
             )
         }
 
-        songUrlCache[mediaId] = format.url!! to playerResponse.streamingData!!.expiresInSeconds * 1000L
+        songUrlCache[mediaId] = format.url!! to System.currentTimeMillis() + playerResponse.streamingData!!.expiresInSeconds * 1000L
         dataSpec.withUri(format.url!!.toUri())
     }
     val downloadNotificationHelper = DownloadNotificationHelper(context, ExoDownloadService.CHANNEL_ID)

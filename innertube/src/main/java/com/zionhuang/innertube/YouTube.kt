@@ -12,10 +12,9 @@ import com.zionhuang.innertube.models.SearchSuggestions
 import com.zionhuang.innertube.models.SongItem
 import com.zionhuang.innertube.models.WatchEndpoint
 import com.zionhuang.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
-import com.zionhuang.innertube.models.YouTubeClient.Companion.ANDROID_MUSIC
+import com.zionhuang.innertube.models.YouTubeClient
 import com.zionhuang.innertube.models.YouTubeClient.Companion.ANDROID_VR
-import com.zionhuang.innertube.models.YouTubeClient.Companion.IOS
-import com.zionhuang.innertube.models.YouTubeClient.Companion.TVHTML5
+import com.zionhuang.innertube.models.YouTubeClient.Companion.VISIONOS
 import com.zionhuang.innertube.models.YouTubeClient.Companion.WEB
 import com.zionhuang.innertube.models.YouTubeClient.Companion.WEB_REMIX
 import com.zionhuang.innertube.models.YouTubeLocale
@@ -27,7 +26,6 @@ import com.zionhuang.innertube.models.response.GetQueueResponse
 import com.zionhuang.innertube.models.response.GetSearchSuggestionsResponse
 import com.zionhuang.innertube.models.response.GetTranscriptResponse
 import com.zionhuang.innertube.models.response.NextResponse
-import com.zionhuang.innertube.models.response.PipedResponse
 import com.zionhuang.innertube.models.response.PlayerResponse
 import com.zionhuang.innertube.models.response.SearchResponse
 import com.zionhuang.innertube.pages.AlbumPage
@@ -51,10 +49,15 @@ import com.zionhuang.innertube.pages.SearchSummary
 import com.zionhuang.innertube.pages.SearchSummaryPage
 import io.ktor.client.call.body
 import io.ktor.client.statement.bodyAsText
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Request
+import java.io.IOException
 import java.net.Proxy
 
 /**
@@ -62,6 +65,7 @@ import java.net.Proxy
  * Modified from [ViMusic](https://github.com/vfsfitvnm/ViMusic)
  */
 object YouTube {
+    private val playerLog = java.util.logging.Logger.getLogger("YouTubePlayer")
     private val innerTube = InnerTube()
 
     var locale: YouTubeLocale
@@ -83,6 +87,7 @@ object YouTube {
         get() = innerTube.proxy
         set(value) {
             innerTube.proxy = value
+            streamCheckCalls = StreamCallFactory(value)
         }
     var useLoginForBrowse: Boolean
         get() = innerTube.useLoginForBrowse
@@ -106,33 +111,7 @@ object YouTube {
 
     suspend fun searchSummary(query: String): Result<SearchSummaryPage> = runCatching {
         val response = innerTube.search(WEB_REMIX, query).body<SearchResponse>()
-        SearchSummaryPage(
-            summaries = response.contents?.tabbedSearchResultsRenderer?.tabs?.firstOrNull()?.tabRenderer?.content?.sectionListRenderer?.contents?.mapNotNull { it ->
-                if (it.musicCardShelfRenderer != null)
-                    SearchSummary(
-                        title = it.musicCardShelfRenderer.header.musicCardShelfHeaderBasicRenderer.title.runs?.firstOrNull()?.text ?: return@mapNotNull null,
-                        items = listOfNotNull(SearchSummaryPage.fromMusicCardShelfRenderer(it.musicCardShelfRenderer))
-                            .plus(
-                                it.musicCardShelfRenderer.contents
-                                    ?.mapNotNull { it.musicResponsiveListItemRenderer }
-                                    ?.mapNotNull(SearchSummaryPage.Companion::fromMusicResponsiveListItemRenderer)
-                                    .orEmpty()
-                            )
-                            .distinctBy { it.id }
-                            .ifEmpty { null } ?: return@mapNotNull null
-                    )
-                else
-                    SearchSummary(
-                        title = it.musicShelfRenderer?.title?.runs?.firstOrNull()?.text ?: return@mapNotNull null,
-                        items = it.musicShelfRenderer.contents
-                            ?.mapNotNull {
-                                SearchSummaryPage.fromMusicResponsiveListItemRenderer(it.musicResponsiveListItemRenderer)
-                            }
-                            ?.distinctBy { it.id }
-                            ?.ifEmpty { null } ?: return@mapNotNull null
-                    )
-            }!!
-        )
+        SearchSummaryPage.fromSearchResponse(response)
     }
 
     suspend fun search(query: String, filter: SearchFilter): Result<SearchResult> = runCatching {
@@ -141,7 +120,7 @@ object YouTube {
             items = response.contents?.tabbedSearchResultsRenderer?.tabs?.firstOrNull()
                 ?.tabRenderer?.content?.sectionListRenderer?.contents?.lastOrNull()
                 ?.musicShelfRenderer?.contents?.mapNotNull {
-                    SearchPage.toYTItem(it.musicResponsiveListItemRenderer)
+                    it.musicResponsiveListItemRenderer?.let(SearchPage::toYTItem)
                 }.orEmpty(),
             continuation = response.contents?.tabbedSearchResultsRenderer?.tabs?.firstOrNull()
                 ?.tabRenderer?.content?.sectionListRenderer?.contents?.lastOrNull()
@@ -154,7 +133,7 @@ object YouTube {
         SearchResult(
             items = response.continuationContents?.musicShelfContinuation?.contents
                 ?.mapNotNull {
-                    SearchPage.toYTItem(it.musicResponsiveListItemRenderer)
+                    it.musicResponsiveListItemRenderer?.let(SearchPage::toYTItem)
                 }!!,
             continuation = response.continuationContents.musicShelfContinuation.continuations?.getContinuation()
         )
@@ -163,21 +142,29 @@ object YouTube {
     suspend fun album(browseId: String, withSongs: Boolean = true): Result<AlbumPage> = runCatching {
         val response = innerTube.browse(WEB_REMIX, browseId).body<BrowseResponse>()
         val playlistId = response.microformat?.microformatDataRenderer?.urlCanonical?.substringAfterLast('=')!!
+        val album = AlbumItem(
+            browseId = browseId,
+            playlistId = playlistId,
+            title = response.contents?.twoColumnBrowseResultsRenderer?.tabs?.firstOrNull()?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer?.title?.runs?.firstOrNull()?.text!!,
+            artists = response.contents.twoColumnBrowseResultsRenderer.tabs.firstOrNull()?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer?.straplineTextOne?.runs?.oddElements()?.map {
+                Artist(
+                    name = it.text,
+                    id = it.navigationEndpoint?.browseEndpoint?.browseId
+                )
+            }!!,
+            year = response.contents.twoColumnBrowseResultsRenderer.tabs.firstOrNull()?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer?.subtitle?.runs?.lastOrNull()?.text?.toIntOrNull(),
+            thumbnail = response.contents.twoColumnBrowseResultsRenderer.tabs.firstOrNull()?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer?.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull()?.url!!,
+        )
+        val songs = if (withSongs) {
+            response.contents.twoColumnBrowseResultsRenderer.secondaryContents?.sectionListRenderer?.contents
+                ?.firstNotNullOfOrNull { it.musicShelfRenderer?.contents }
+                ?.mapNotNull { content -> content.musicResponsiveListItemRenderer?.let { AlbumPage.fromAlbumTrack(it, album) } }
+                .orEmpty()
+                .ifEmpty { albumSongs(playlistId).getOrThrow() }
+        } else emptyList()
         AlbumPage(
-            album = AlbumItem(
-                browseId = browseId,
-                playlistId = playlistId,
-                title = response.contents?.twoColumnBrowseResultsRenderer?.tabs?.firstOrNull()?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer?.title?.runs?.firstOrNull()?.text!!,
-                artists = response.contents.twoColumnBrowseResultsRenderer.tabs.firstOrNull()?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer?.straplineTextOne?.runs?.oddElements()?.map {
-                    Artist(
-                        name = it.text,
-                        id = it.navigationEndpoint?.browseEndpoint?.browseId
-                    )
-                }!!,
-                year = response.contents.twoColumnBrowseResultsRenderer.tabs.firstOrNull()?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer?.subtitle?.runs?.lastOrNull()?.text?.toIntOrNull(),
-                thumbnail = response.contents.twoColumnBrowseResultsRenderer.tabs.firstOrNull()?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.musicResponsiveHeaderRenderer?.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.lastOrNull()?.url!!,
-            ),
-            songs = if (withSongs) albumSongs(playlistId).getOrThrow() else emptyList(),
+            album = album,
+            songs = songs,
             otherVersions = response.contents.twoColumnBrowseResultsRenderer.secondaryContents?.sectionListRenderer?.contents?.getOrNull(1)?.musicCarouselShelfRenderer?.contents
                 ?.mapNotNull { it.musicTwoRowItemRenderer }
                 ?.mapNotNull(NewReleaseAlbumPage::fromMusicTwoRowItemRenderer)
@@ -185,30 +172,8 @@ object YouTube {
         )
     }
 
-    suspend fun albumSongs(playlistId: String): Result<List<SongItem>> = runCatching {
-        var response = innerTube.browse(WEB_REMIX, "VL$playlistId").body<BrowseResponse>()
-        val songs = response.contents?.twoColumnBrowseResultsRenderer
-            ?.secondaryContents?.sectionListRenderer
-            ?.contents?.firstOrNull()
-            ?.musicPlaylistShelfRenderer?.contents
-            ?.mapNotNull {
-                AlbumPage.fromMusicResponsiveListItemRenderer(it.musicResponsiveListItemRenderer)
-            }!!
-            .toMutableList()
-        var continuation = response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer
-            ?.contents?.firstOrNull()?.musicPlaylistShelfRenderer?.continuations?.getContinuation()
-        while (continuation != null) {
-            response = innerTube.browse(
-                client = WEB_REMIX,
-                continuation = continuation,
-            ).body<BrowseResponse>()
-            songs += response.continuationContents?.musicPlaylistShelfContinuation?.contents?.mapNotNull {
-                AlbumPage.fromMusicResponsiveListItemRenderer(it.musicResponsiveListItemRenderer)
-            }.orEmpty()
-            continuation = response.continuationContents?.musicPlaylistShelfContinuation?.continuations?.getContinuation()
-        }
-        songs
-    }
+    /** The album's own playlist page comes back empty, so its songs are taken from the play queue. */
+    suspend fun albumSongs(playlistId: String): Result<List<SongItem>> = queue(playlistId = playlistId)
 
     suspend fun artist(browseId: String): Result<ArtistPage> = runCatching {
         val response = innerTube.browse(WEB_REMIX, browseId).body<BrowseResponse>()
@@ -250,11 +215,11 @@ object YouTube {
                 items = response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
                     ?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()
                     ?.musicPlaylistShelfRenderer?.contents?.mapNotNull {
-                        ArtistItemsPage.fromMusicResponsiveListItemRenderer(it.musicResponsiveListItemRenderer)
+                        it.musicResponsiveListItemRenderer?.let(ArtistItemsPage::fromMusicResponsiveListItemRenderer)
                     }!!,
                 continuation = response.contents.singleColumnBrowseResultsRenderer.tabs.firstOrNull()
                     ?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()
-                    ?.musicPlaylistShelfRenderer?.continuations?.getContinuation()
+                    ?.musicPlaylistShelfRenderer?.continuation
             )
         }
     }
@@ -273,10 +238,10 @@ object YouTube {
             )
         } else {
             ArtistItemsContinuationPage(
-                items = response.continuationContents?.musicPlaylistShelfContinuation?.contents?.mapNotNull {
-                    ArtistItemsPage.fromMusicResponsiveListItemRenderer(it.musicResponsiveListItemRenderer)
+                items = response.continuationItems?.mapNotNull {
+                    it.musicResponsiveListItemRenderer?.let(ArtistItemsPage::fromMusicResponsiveListItemRenderer)
                 }!!,
-                continuation = response.continuationContents.musicPlaylistShelfContinuation.continuations?.getContinuation()
+                continuation = response.itemsContinuation
             )
         }
     }
@@ -309,11 +274,11 @@ object YouTube {
             ),
             songs = response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer?.contents
                 ?.firstOrNull()?.musicPlaylistShelfRenderer?.contents?.mapNotNull {
-                    PlaylistPage.fromMusicResponsiveListItemRenderer(it.musicResponsiveListItemRenderer)
+                    it.musicResponsiveListItemRenderer?.let(PlaylistPage::fromMusicResponsiveListItemRenderer)
                 }!!,
             songsContinuation = response.contents.twoColumnBrowseResultsRenderer.secondaryContents.sectionListRenderer
                 .contents.firstOrNull()
-                ?.musicPlaylistShelfRenderer?.continuations?.getContinuation(),
+                ?.musicPlaylistShelfRenderer?.continuation,
             continuation = response.contents.twoColumnBrowseResultsRenderer.secondaryContents.sectionListRenderer
                 .continuations?.getContinuation()
         )
@@ -326,10 +291,10 @@ object YouTube {
             setLogin = true
         ).body<BrowseResponse>()
         PlaylistContinuationPage(
-            songs = response.continuationContents?.musicPlaylistShelfContinuation?.contents?.mapNotNull {
-                PlaylistPage.fromMusicResponsiveListItemRenderer(it.musicResponsiveListItemRenderer)
+            songs = response.continuationItems?.mapNotNull {
+                it.musicResponsiveListItemRenderer?.let(PlaylistPage::fromMusicResponsiveListItemRenderer)
             }!!,
-            continuation = response.continuationContents.musicPlaylistShelfContinuation.continuations?.getContinuation()
+            continuation = response.itemsContinuation
         )
     }
 
@@ -430,42 +395,75 @@ object YouTube {
             }
     }
 
+    /** The visitorData and IP family that last gave a stream that plays to the end; kept for the next songs. */
+    private data class PlaybackIdentity(val visitorData: String, val ipv6: Boolean)
+
+    @Volatile
+    private var playbackIdentity: PlaybackIdentity? = null
+    private var streamCheckCalls = StreamCallFactory(proxy = null)
+
+    /**
+     * YouTube distrusts some visitorData: with those, VISIONOS either gets the bot check or gets URLs that turn
+     * into 403 after the first megabyte. So each answer is checked at the end of the stream, and another
+     * visitorData is tried until one passes, over IPv4 first and then IPv6.
+     */
     suspend fun player(videoId: String, playlistId: String? = null): Result<PlayerResponse> = runCatching {
-        // Try several clients in order; a failure (exception, bad status or no usable audio URL) falls through to the next.
-        var playerResponse: PlayerResponse? = null
-        val clients = buildList {
-            add(ANDROID_VR)
-            if (cookie != null) add(ANDROID_MUSIC) // logged in: also plays age restricted songs
-            add(IOS)
-        }
-        for (client in clients) {
-            val response = runCatching { innerTube.player(client, videoId, playlistId).body<PlayerResponse>() }.getOrNull() ?: continue
-            if (playerResponse == null) playerResponse = response
-            val hasAudioUrl = response.streamingData?.adaptiveFormats?.any { it.isAudio && it.url != null } == true
-            if (response.playabilityStatus.status == "OK" && hasAudioUrl) {
-                return@runCatching response
+        var refusal: PlayerResponse? = null
+        var lastError: Throwable? = null
+
+        suspend fun request(client: YouTubeClient, visitorData: String?, ipv6: Boolean): PlayerResponse? {
+            val step = "${client.clientName} ${if (ipv6) "IPv6" else "IPv4"}"
+            val response = try {
+                innerTube.player(client, videoId, playlistId, visitorData, ipv6).body<PlayerResponse>()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
+                playerLog.warning("$videoId $step failed: $e")
+                return null
             }
+            val playable = response.playabilityStatus.status == "OK" && response.hasAudioUrl
+            val streamCode = if (playable) streamEndCode(response) else null
+            playerLog.info("$videoId $step: ${response.playabilityStatus.status} ${response.playabilityStatus.reason.orEmpty()} stream=$streamCode")
+            if (streamCode != null && streamCode in 200..299) return response
+            if (streamCode == null) refusal = response else lastError = IOException("Stream refused: HTTP $streamCode")
+            return null
         }
-        if (playerResponse == null) {
-            // all requests failed with exceptions: surface the real error
-            playerResponse = innerTube.player(IOS, videoId, playlistId).body<PlayerResponse>()
+
+        val known = playbackIdentity
+        for (attempt in 0 until MAX_IDENTITY_ATTEMPTS) {
+            val identity = known.takeIf { attempt == 0 }
+                ?: PlaybackIdentity(
+                    visitorData = visitorData().onFailure { lastError = it }.getOrNull() ?: break,
+                    ipv6 = attempt >= MAX_IDENTITY_ATTEMPTS / 2
+                )
+            refusal = null
+            request(VISIONOS, identity.visitorData, identity.ipv6)?.let {
+                playbackIdentity = identity
+                return@runCatching it
+            }
+            // Refused for the video itself (removed, private, region...): another identity won't help
+            if (refusal != null && refusal?.playabilityStatus?.status != "LOGIN_REQUIRED") break
         }
-        val safePlayerResponse = innerTube.player(TVHTML5, videoId, playlistId).body<PlayerResponse>()
-        if (safePlayerResponse.playabilityStatus.status != "OK") {
-            return@runCatching playerResponse
-        }
-        val audioStreams = innerTube.pipedStreams(videoId).body<PipedResponse>().audioStreams
-        safePlayerResponse.copy(
-            streamingData = safePlayerResponse.streamingData?.copy(
-                adaptiveFormats = safePlayerResponse.streamingData.adaptiveFormats.mapNotNull { adaptiveFormat ->
-                    audioStreams.find { it.bitrate == adaptiveFormat.bitrate }?.let {
-                        adaptiveFormat.copy(
-                            url = it.url
-                        )
-                    }
-                }
-            )
-        )
+        request(ANDROID_VR, null, ipv6 = false)?.let { return@runCatching it }
+
+        refusal ?: throw lastError ?: IOException("No player response")
+    }
+
+    private val PlayerResponse.hasAudioUrl
+        get() = streamingData?.adaptiveFormats?.any { it.isAudio && it.url != null } == true
+
+    /** HTTP status for the last bytes of the stream: a refused URL still serves its first megabyte. */
+    private suspend fun streamEndCode(response: PlayerResponse): Int = withContext(Dispatchers.IO) {
+        val format = response.streamingData!!.adaptiveFormats
+            .filter { it.isAudio && it.url != null }
+            .maxBy { it.contentLength ?: 0 }
+        val length = format.contentLength ?: return@withContext 200
+        val request = Request.Builder()
+            .url(format.url!!)
+            .header("Range", "bytes=${(length - 1024).coerceAtLeast(0)}-${length - 1}")
+            .build()
+        runCatching { streamCheckCalls.newCall(request).execute().use { it.code } }.getOrDefault(0)
     }
 
     suspend fun next(endpoint: WatchEndpoint, continuation: String? = null): Result<NextResult> = runCatching {
@@ -565,7 +563,7 @@ object YouTube {
         Json.parseToJsonElement(innerTube.getSwJsData().bodyAsText().substring(5))
             .jsonArray[0]
             .jsonArray[2]
-            .jsonArray.first { (it as? JsonPrimitive)?.content?.startsWith(VISITOR_DATA_PREFIX) == true }
+            .jsonArray.first { (it as? JsonPrimitive)?.content?.let(VISITOR_DATA_REGEX::containsMatchIn) == true }
             .jsonPrimitive.content
     }
 
@@ -590,7 +588,8 @@ object YouTube {
 
     const val MAX_GET_QUEUE_SIZE = 1000
 
-    private const val VISITOR_DATA_PREFIX = "Cgt"
+    private const val MAX_IDENTITY_ATTEMPTS = 6
+    private val VISITOR_DATA_REGEX = Regex("^Cg[st]")
 
     const val DEFAULT_VISITOR_DATA = "CgtsZG1ySnZiQWtSbyiMjuGSBg%3D%3D"
 }

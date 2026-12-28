@@ -1,13 +1,10 @@
-# Los Primos Music Android — derivacao InnerTune
+# Los Primos Android
 
-## Linhagem e origem
+## Origem
 
-- Projeto original: https://github.com/z-huang/InnerTune
-- Branch-base: dev
-- Remote de origem: upstream (somente leitura)
+- Origem do codigo e creditos: ver CREDITOS.md
 - Fork de trabalho: joaojesusricardo-collab/los-primos-music-android.
 - Branch de trabalho: dev
-- O checkout Android permanece como repositorio Git independente em android/inner-tune-app dentro do projeto web no ambiente Hermes.
 
 ## Ambiente
 
@@ -26,7 +23,7 @@
 - Tarefa: ./gradlew --no-daemon --stacktrace assembleFossDebug
 - Saida esperada: app/build/outputs/apk/foss/debug/*.apk
 - Workflow: .github/workflows/build-foss-apk.yml
-- Nome do artefato: innertune-foss-debug-apk
+- Nome do artefato: los-primos-foss-debug-apk
 - Retencao do artefato: 14 dias
 
 ## Operacao pelo Telegram
@@ -43,10 +40,6 @@ Quando o usuario solicitar trabalho que exija acesso ao GitHub:
 
 A origem declara GPL-3.0. Preservar LICENSE, avisos de copyright e creditos. Antes de distribuir uma versao derivada, cumprir as obrigacoes da GPL-3.0, inclusive disponibilizar o codigo-fonte correspondente.
 
-## Proximas customizacoes
+## Pendencias
 
-1. Definir identidade visual e nome final.
-2. Definir applicationId proprio antes de distribuicao.
-3. Atualizar icones, strings e metadados.
-4. Configurar assinatura de release e versionamento.
-5. Validar instalacao, reproducao, login, downloads e Android Auto.
+1. Validar login, downloads e Android Auto no aparelho.

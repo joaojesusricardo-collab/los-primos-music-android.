@@ -134,7 +134,7 @@ import com.zionhuang.music.ui.screens.settings.DarkMode
 import com.zionhuang.music.ui.screens.settings.NavigationTab
 import com.zionhuang.music.ui.theme.ColorSaver
 import com.zionhuang.music.ui.theme.DefaultThemeColor
-import com.zionhuang.music.ui.theme.InnerTuneTheme
+import com.zionhuang.music.ui.theme.LosPrimosTheme
 import com.zionhuang.music.ui.theme.extractThemeColor
 import com.zionhuang.music.ui.utils.appBarScrollBehavior
 import com.zionhuang.music.ui.utils.backToMain
@@ -244,7 +244,7 @@ class MainActivity : ComponentActivity() {
                 setSystemBarAppearance(true)
             }
 
-            InnerTuneTheme(
+            LosPrimosTheme(
                 darkTheme = useDarkTheme,
                 pureBlack = pureBlack
             ) {
@@ -535,7 +535,7 @@ class MainActivity : ComponentActivity() {
                                             if (!active) R.string.search
                                             else when (searchSource) {
                                                 SearchSource.LOCAL -> R.string.search_library
-                                                SearchSource.ONLINE -> R.string.search_yt_music
+                                                SearchSource.ONLINE -> R.string.search_songs_artists
                                             }
                                         )
                                     )

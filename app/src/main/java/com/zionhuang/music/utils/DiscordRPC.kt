@@ -4,6 +4,7 @@ import android.content.Context
 import com.my.kizzy.rpc.KizzyRPC
 import com.my.kizzy.rpc.RpcImage
 import com.zionhuang.music.R
+import com.zionhuang.music.constants.SOURCE_CODE_URL
 import com.zionhuang.music.db.entities.Song
 
 class DiscordRPC(
@@ -20,8 +21,8 @@ class DiscordRPC(
             largeText = song.album?.title,
             smallText = song.artists.firstOrNull()?.name,
             buttons = listOf(
-                "Listen on YouTube Music" to "https://music.youtube.com/watch?v=${song.song.id}",
-                "Visit InnerTune" to "https://github.com/z-huang/InnerTune"
+                "Listen to this song" to "https://music.youtube.com/watch?v=${song.song.id}",
+                "Los Primos" to SOURCE_CODE_URL
             ),
             type = Type.LISTENING,
             since = System.currentTimeMillis(),

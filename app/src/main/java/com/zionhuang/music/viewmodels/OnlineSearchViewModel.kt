@@ -18,14 +18,16 @@ import com.zionhuang.music.utils.get
 import com.zionhuang.music.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.collections.set
 
 @HiltViewModel
 class OnlineSearchViewModel @Inject constructor(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     val query = savedStateHandle.get<String>("query")!!
@@ -33,36 +35,44 @@ class OnlineSearchViewModel @Inject constructor(
     var summaryPage by mutableStateOf<SearchSummaryPage?>(null)
     val viewStateMap = mutableStateMapOf<String, ItemsPage?>()
 
+    /** The chosen filter could not be loaded; [retry] tries again */
+    var failed by mutableStateOf(false)
+        private set
+
     init {
         viewModelScope.launch {
-            filter.collect { filter ->
-                if (filter == null) {
-                    if (summaryPage == null) {
-                        YouTube.searchSummary(query)
-                            .onSuccess {
-                                summaryPage = it.filterExplicit(context.dataStore.get(HideExplicitKey, false))
-                            }
-                            .onFailure {
-                                reportException(it)
-                            }
-                    }
-                } else {
-                    if (viewStateMap[filter.value] == null) {
-                        YouTube.search(query, filter)
-                            .onSuccess { result ->
-                                viewStateMap[filter.value] = ItemsPage(
-                                    result.items
-                                        .distinctBy { it.id }
-                                        .filterExplicit(context.dataStore.get(HideExplicitKey, false)),
-                                    result.continuation
-                                )
-                            }
-                            .onFailure {
-                                reportException(it)
-                            }
-                    }
-                }
+            filter.collectLatest { load(it) }
+        }
+    }
+
+    fun retry() {
+        viewModelScope.launch {
+            load(filter.value)
+        }
+    }
+
+    private suspend fun load(filter: YouTube.SearchFilter?) {
+        failed = false
+        val result = if (filter == null) {
+            if (summaryPage != null) return
+            YouTube.searchSummary(query).onSuccess {
+                summaryPage = it.filterExplicit(context.dataStore.get(HideExplicitKey, false))
             }
+        } else {
+            if (viewStateMap[filter.value] != null) return
+            YouTube.search(query, filter).onSuccess { result ->
+                viewStateMap[filter.value] = ItemsPage(
+                    result.items
+                        .distinctBy { it.id }
+                        .filterExplicit(context.dataStore.get(HideExplicitKey, false)),
+                    result.continuation
+                )
+            }
+        }
+        result.onFailure {
+            if (it is CancellationException) throw it
+            reportException(it)
+            failed = true
         }
     }
 

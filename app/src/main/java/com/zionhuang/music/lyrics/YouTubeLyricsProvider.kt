@@ -5,7 +5,7 @@ import com.zionhuang.innertube.YouTube
 import com.zionhuang.innertube.models.WatchEndpoint
 
 object YouTubeLyricsProvider : LyricsProvider {
-    override val name = "YouTube Music"
+    override val name = "Online"
     override fun isEnabled(context: Context) = true
     override suspend fun getLyrics(id: String, title: String, artist: String, duration: Int): Result<String> = runCatching {
         val nextResult = YouTube.next(WatchEndpoint(videoId = id)).getOrThrow()

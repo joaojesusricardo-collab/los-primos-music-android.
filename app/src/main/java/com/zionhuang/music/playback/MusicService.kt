@@ -50,6 +50,7 @@ import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
+import com.zionhuang.innertube.StreamCallFactory
 import com.zionhuang.innertube.YouTube
 import com.zionhuang.innertube.models.SongItem
 import com.zionhuang.innertube.models.WatchEndpoint
@@ -97,6 +98,7 @@ import com.zionhuang.music.playback.queues.ListQueue
 import com.zionhuang.music.playback.queues.Queue
 import com.zionhuang.music.playback.queues.YouTubeQueue
 import com.zionhuang.music.playback.queues.filterExplicit
+
 import com.zionhuang.music.utils.CoilBitmapLoader
 import com.zionhuang.music.utils.DiscordRPC
 import com.zionhuang.music.utils.dataStore
@@ -126,13 +128,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.ObjectInputStream
 import java.io.ObjectOutputStream
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.time.LocalDateTime
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlin.math.min
 import kotlin.math.pow
@@ -598,6 +601,9 @@ class MusicService : MediaLibraryService(),
         }
     }
 
+    /** Stream URL and expiration time (epoch millis) by song id */
+    private val songUrlCache = ConcurrentHashMap<String, Pair<String, Long>>()
+
     private fun createCacheDataSource(): CacheDataSource.Factory =
         CacheDataSource.Factory()
             .setCache(downloadCache)
@@ -608,9 +614,10 @@ class MusicService : MediaLibraryService(),
                         DefaultDataSource.Factory(
                             this,
                             OkHttpDataSource.Factory(
-                                OkHttpClient.Builder()
-                                    .proxy(YouTube.proxy)
-                                    .build()
+                                StreamCallFactory(YouTube.proxy) { url ->
+                                    // Drop a refused URL so that ExoPlayer's retry resolves a new one
+                                    songUrlCache.values.removeAll { it.first.toHttpUrlOrNull()?.toString() == url }
+                                }
                             )
                         )
                     )
@@ -619,7 +626,6 @@ class MusicService : MediaLibraryService(),
             .setFlags(FLAG_IGNORE_CACHE_ON_ERROR)
 
     private fun createDataSourceFactory(): DataSource.Factory {
-        val songUrlCache = HashMap<String, Pair<String, Long>>()
         return ResolvingDataSource.Factory(createCacheDataSource()) { dataSpec ->
             val mediaId = dataSpec.key ?: error("No media id")
 
@@ -650,22 +656,29 @@ class MusicService : MediaLibraryService(),
                         throw PlaybackException(getString(R.string.error_timeout), throwable, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)
                     }
 
-                    else -> throw PlaybackException(getString(R.string.error_unknown), throwable, PlaybackException.ERROR_CODE_REMOTE_ERROR)
+                    else -> throw PlaybackException(
+                        // all clients refused the request (HTTP 403/400): say so instead of "unknown error"
+                        getString(if (throwable.message?.contains("403") == true || throwable.message?.contains("400") == true) R.string.error_playback_blocked else R.string.error_unknown),
+                        throwable,
+                        PlaybackException.ERROR_CODE_REMOTE_ERROR
+                    )
                 }
             }
             if (playerResponse.playabilityStatus.status != "OK") {
                 throw PlaybackException(playerResponse.playabilityStatus.reason, null, PlaybackException.ERROR_CODE_REMOTE_ERROR)
             }
 
-            val format =
-                if (playedFormat != null) {
-                    playerResponse.streamingData?.adaptiveFormats?.find {
-                        // Use itag to identify previously played format
-                        it.itag == playedFormat.itag
-                    }
-                } else {
-                    playerResponse.streamingData?.adaptiveFormats
-                        ?.filter { it.isAudio }
+            val audioFormats = playerResponse.streamingData?.adaptiveFormats?.filter { it.isAudio && it.url != null }
+            // Use itag to identify previously played format
+            val samePlayedFormat = playedFormat?.let { played -> audioFormats?.find { it.itag == played.itag } }
+            if (playedFormat != null && samePlayedFormat == null) {
+                // This client doesn't offer that format: don't mix what is cached of it with another one.
+                // Midway through the song this fails below, and the next try starts over from an empty cache.
+                playerCache.removeResource(mediaId)
+            }
+            val format = samePlayedFormat
+                ?: if (playedFormat != null && dataSpec.position > 0L) null else {
+                    audioFormats
                         ?.maxByOrNull {
                             it.bitrate * when (audioQuality) {
                                 AudioQuality.AUTO -> if (connectivityManager.isActiveNetworkMetered) -1 else 1
@@ -691,7 +704,7 @@ class MusicService : MediaLibraryService(),
             }
             scope.launch(Dispatchers.IO) { recoverSong(mediaId, playerResponse) }
 
-            songUrlCache[mediaId] = format.url!! to playerResponse.streamingData!!.expiresInSeconds * 1000L
+            songUrlCache[mediaId] = format.url!! to System.currentTimeMillis() + playerResponse.streamingData!!.expiresInSeconds * 1000L
             dataSpec.withUri(format.url!!.toUri()).subrange(dataSpec.uriPositionOffset, CHUNK_LENGTH)
         }
     }

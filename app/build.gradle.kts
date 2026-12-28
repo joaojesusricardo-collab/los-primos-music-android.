@@ -22,11 +22,11 @@ android {
     compileSdk = 35
     buildToolsVersion = "35.0.0"
     defaultConfig {
-        applicationId = "com.zionhuang.music"
+        applicationId = "com.losprimos.music"
         minSdk = 24
         targetSdk = 35
-        versionCode = 26
-        versionName = "0.5.10"
+        versionCode = 28
+        versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
@@ -133,6 +133,8 @@ dependencies {
     implementation(libs.squigglyslider)
 
     implementation(libs.coil)
+
+    testImplementation(libs.junit)
 
     implementation(libs.shimmer)
 

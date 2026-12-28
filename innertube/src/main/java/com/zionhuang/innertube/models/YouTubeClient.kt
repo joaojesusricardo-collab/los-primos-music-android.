@@ -10,6 +10,10 @@ data class YouTubeClient(
     val userAgent: String,
     val osVersion: String? = null,
     val referer: String? = null,
+    val clientId: String? = null,
+    val osName: String? = null,
+    val deviceMake: String? = null,
+    val deviceModel: String? = null,
 ) {
     fun toContext(locale: YouTubeLocale, visitorData: String?) = Context(
         client = Context.Client(
@@ -18,7 +22,10 @@ data class YouTubeClient(
             osVersion = osVersion,
             gl = locale.gl,
             hl = locale.hl,
-            visitorData = visitorData
+            visitorData = visitorData,
+            osName = osName,
+            deviceMake = deviceMake,
+            deviceModel = deviceModel,
         )
     )
 
@@ -36,13 +43,30 @@ data class YouTubeClient(
             userAgent = USER_AGENT_ANDROID
         )
 
-        // Does not require PO token for audio streams (as of 2025); primary client for playback
+        // Needs no visitorData, but only passes the bot check for some videos (as of Dec 2026)
         val ANDROID_VR = YouTubeClient(
             clientName = "ANDROID_VR",
             clientVersion = "1.61.48",
             api_key = "AIzaSyA8eiZmM1FaDVjRy-df2KTyQ_vz_yYM39w",
             userAgent = "com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1; Cronet/132.0.6808.3)",
             osVersion = "12",
+        )
+
+        /**
+         * Apple Vision Pro. Its URLs need no PO token nor signature deciphering, but it only passes the
+         * bot check with a visitorData issued by YouTube, and not every issued one is trusted:
+         * see [com.zionhuang.innertube.YouTube.player].
+         */
+        val VISIONOS = YouTubeClient(
+            clientName = "VISIONOS",
+            clientVersion = "1.02",
+            api_key = "AIzaSyB-63vPrdThhKuerbB2N_l7Kwwcxj6yUAc",
+            userAgent = "com.google.ios.youtube/1.02 (RealityDevice17,1; U; visionOS 2_3)",
+            osVersion = "2.3.21O5565d",
+            clientId = "101",
+            osName = "visionOS",
+            deviceMake = "Apple",
+            deviceModel = "RealityDevice17,1",
         )
 
         val ANDROID = YouTubeClient(

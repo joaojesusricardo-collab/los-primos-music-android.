@@ -57,7 +57,7 @@
     <string name="your_youtube_playlists">Vaše YouTube playliste</string>
     <string name="similar_to">Slično kao</string>
     <string name="new_release_albums">Nova izdanja albuma</string>
-    <string name="search_yt_music">Pretraži YouTube Music …</string>
+    <string name="search_songs_artists">Pretraži pjesme i izvođače…</string>
     <string name="filter_library">Zbirka</string>
     <string name="filter_liked">Sviđa mi se</string>
     <string name="filter_downloaded">Preuzeto</string>
@@ -279,7 +279,7 @@
         <item quantity="other">%d godina</item>
     </plurals>
     <string name="playlist_imported">Playlista je uvezena</string>
-    <string name="discord_information">InnerTune koristi KizzyRPC biblioteku za postavljanje vašeg Discord status. Ovo uključuje korištenje Discord Gateway spajanja, što bi se moglo smatrati prekršajem Discord-ovog TOS-a. Međutim nema poznatih slučajeva gdje su korisnički računi zbog toga bili suspendirani. Korisite na vlastiti rizik.\n\nInnerTune će izdvojiti samo vaš žeton, sve drugo se sprema lokalno.</string>
+    <string name="discord_information">Los Primos koristi KizzyRPC biblioteku za postavljanje vašeg Discord status. Ovo uključuje korištenje Discord Gateway spajanja, što bi se moglo smatrati prekršajem Discord-ovog TOS-a. Međutim nema poznatih slučajeva gdje su korisnički računi zbog toga bili suspendirani. Korisite na vlastiti rizik.\n\nLos Primos će izdvojiti samo vaš žeton, sve drugo se sprema lokalno.</string>
     <string name="options">Opcije</string>
     <string name="preview">Pregled</string>
     <string name="login_failed">Prijava nije uspjela</string>
