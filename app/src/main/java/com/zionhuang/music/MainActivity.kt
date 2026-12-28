@@ -48,6 +48,9 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import com.zionhuang.music.ui.theme.LpGold
+import com.zionhuang.music.ui.theme.LpMuted
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
@@ -276,10 +279,8 @@ class MainActivity : ComponentActivity() {
                     }
                     val topLevelScreens = listOf(
                         Screens.Home.route,
-                        Screens.Songs.route,
-                        Screens.Artists.route,
-                        Screens.Albums.route,
-                        Screens.Playlists.route,
+                        Screens.Search.route,
+                        Screens.Library.route,
                         "settings"
                     )
 
@@ -320,7 +321,7 @@ class MainActivity : ComponentActivity() {
 
                     val shouldShowSearchBar = remember(active, navBackStackEntry, inSelectMode?.value) {
                         (active ||
-                                navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route } ||
+                                navBackStackEntry?.destination?.route == Screens.Search.route ||
                                 navBackStackEntry?.destination?.route?.startsWith("search/") == true) &&
                                 inSelectMode?.value != true
                     }
@@ -340,13 +341,16 @@ class MainActivity : ComponentActivity() {
                         expandedBound = maxHeight,
                     )
 
-                    val playerAwareWindowInsets = remember(bottomInset, shouldShowNavigationBar, playerBottomSheetState.isDismissed) {
+                    // Início e Biblioteca não têm barra de busca no topo
+                    val currentRoute = navBackStackEntry?.destination?.route
+                    val topBarSpace = if (currentRoute == Screens.Home.route || currentRoute == Screens.Library.route) 0.dp else AppBarHeight
+                    val playerAwareWindowInsets = remember(bottomInset, shouldShowNavigationBar, playerBottomSheetState.isDismissed, topBarSpace) {
                         var bottom = bottomInset
                         if (shouldShowNavigationBar) bottom += NavigationBarHeight
                         if (!playerBottomSheetState.isDismissed) bottom += MiniPlayerHeight
                         windowsInsets
                             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
-                            .add(WindowInsets(top = AppBarHeight, bottom = bottom))
+                            .add(WindowInsets(top = topBarSpace, bottom = bottom))
                     }
 
                     val searchBarScrollBehavior = appBarScrollBehavior(
@@ -361,6 +365,12 @@ class MainActivity : ComponentActivity() {
                                     (playerBottomSheetState.isCollapsed || playerBottomSheetState.isDismissed)
                         }
                     )
+
+                    LaunchedEffect(navBackStackEntry?.destination?.route) {
+                        if (navBackStackEntry?.destination?.route == Screens.Search.route) {
+                            openSearchImmediately = true
+                        }
+                    }
 
                     LaunchedEffect(navBackStackEntry) {
                         if (navBackStackEntry?.destination?.route?.startsWith("search/") == true) {
@@ -469,12 +479,12 @@ class MainActivity : ComponentActivity() {
                     ) {
                         NavHost(
                             navController = navController,
-                            startDestination = when (tabOpenedFromShortcut ?: defaultOpenTab) {
-                                NavigationTab.HOME -> Screens.Home
-                                NavigationTab.SONG -> Screens.Songs
-                                NavigationTab.ARTIST -> Screens.Artists
-                                NavigationTab.ALBUM -> Screens.Albums
-                                NavigationTab.PLAYLIST -> Screens.Playlists
+                            startDestination = when {
+                                intent?.action == ACTION_SEARCH -> Screens.Search
+                                else -> when (tabOpenedFromShortcut ?: defaultOpenTab) {
+                                    NavigationTab.HOME -> Screens.Home
+                                    else -> Screens.Library
+                                }
                             }.route,
                             enterTransition = {
                                 if (initialState.destination.route in topLevelScreens && targetState.destination.route in topLevelScreens) {
@@ -695,6 +705,13 @@ class MainActivity : ComponentActivity() {
                                             contentDescription = null
                                         )
                                     },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = LpGold,
+                                        selectedTextColor = LpGold,
+                                        unselectedIconColor = LpMuted,
+                                        unselectedTextColor = LpMuted,
+                                        indicatorColor = Color.Transparent
+                                    ),
                                     label = {
                                         Text(
                                             text = stringResource(screen.titleId),
@@ -704,6 +721,7 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onClick = {
                                         if (navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true) {
+                                            if (screen == Screens.Search) openSearchImmediately = true
                                             navBackStackEntry?.savedStateHandle?.set("scrollToTop", true)
                                             coroutineScope.launch {
                                                 searchBarScrollBehavior.state.resetHeightOffset()

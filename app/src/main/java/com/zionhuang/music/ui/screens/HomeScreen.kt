@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.painterResource
@@ -351,6 +352,7 @@ fun HomeScreen(
                     artist = mediaMetadata?.artists?.joinToString { it.name },
                     isPlaying = isPlaying,
                     onTogglePlay = { playerConnection.player.togglePlayPause() },
+                    onSettings = { navController.navigate("settings") },
                     modifier = Modifier.animateItem()
                 )
             }
@@ -809,6 +811,7 @@ private fun HomeStage(
     artist: String?,
     isPlaying: Boolean,
     onTogglePlay: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -819,11 +822,19 @@ private fun HomeStage(
             .padding(bottom = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+            IconButton(onClick = onSettings) {
+                Icon(
+                    painter = painterResource(R.drawable.settings),
+                    contentDescription = stringResource(R.string.settings),
+                    tint = LpSand
+                )
+            }
+        }
         Image(
             painter = painterResource(R.drawable.logo_los_primos),
             contentDescription = stringResource(R.string.app_name),
             modifier = Modifier
-                .padding(top = 20.dp)
                 .fillMaxWidth(0.86f)
                 .widthIn(max = 380.dp)
         )

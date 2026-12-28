@@ -26,6 +26,12 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import com.zionhuang.music.R
+import com.zionhuang.music.ui.theme.LpGold
+import com.zionhuang.music.ui.theme.LpMuted
 
 @Composable
 fun PreferenceEntry(
@@ -47,17 +53,10 @@ fun PreferenceEntry(
                 onClick = onClick ?: {}
             )
             .alpha(if (isEnabled) 1f else 0.5f)
-            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
-        if (icon != null) {
-            Box(
-                modifier = Modifier.padding(horizontal = 4.dp)
-            ) {
-                icon()
-            }
-
-            Spacer(Modifier.width(12.dp))
-        }
+        // Protótipo v4: ajustes só de texto, sem ícones
 
         Column(
             verticalArrangement = Arrangement.Center,
@@ -178,9 +177,11 @@ fun SwitchPreference(
         description = description,
         icon = icon,
         trailingContent = {
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange
+            Text(
+                text = stringResource(if (checked) R.string.switch_on else R.string.switch_off),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (checked) LpGold else LpMuted
             )
         },
         onClick = { onCheckedChange(!checked) },
@@ -232,9 +233,9 @@ fun PreferenceGroupTitle(
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = title.uppercase(),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(16.dp)
+        text = title,
+        style = MaterialTheme.typography.titleLarge,
+        color = LpGold,
+        modifier = modifier.padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 8.dp)
     )
 }

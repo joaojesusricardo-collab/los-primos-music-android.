@@ -336,4 +336,7 @@
     <string name="continue_listening">Continue listening</string>
     <string name="error_playback_blocked">Playback blocked by YouTube (HTTP 403). Try again later or update the app.</string>
     <string name="license_and_credits">GPL-3.0 · Source code and credits</string>
+    <string name="tab_search">Search</string>
+    <string name="switch_on">On</string>
+    <string name="switch_off">Off</string>
 </resources>

@@ -292,4 +292,7 @@
     <string name="continue_listening">Continuar ouvindo</string>
     <string name="error_playback_blocked">Reprodução bloqueada pelo YouTube (HTTP 403). Tente novamente mais tarde ou atualize o app.</string>
     <string name="license_and_credits">GPL-3.0 · Código-fonte e créditos</string>
+    <string name="tab_search">Buscar</string>
+    <string name="switch_on">Ligado</string>
+    <string name="switch_off">Desligado</string>
 </resources>
