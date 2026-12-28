@@ -25,6 +25,7 @@ import com.zionhuang.music.constants.UseLoginForBrowse
 import com.zionhuang.music.constants.VisitorDataKey
 import com.zionhuang.music.extensions.toEnum
 import com.zionhuang.music.extensions.toInetSocketAddress
+import com.zionhuang.music.utils.CoverSizeInterceptor
 import com.zionhuang.music.utils.dataStore
 import com.zionhuang.music.utils.get
 import com.zionhuang.music.utils.reportException
@@ -101,6 +102,7 @@ class App : Application(), ImageLoaderFactory {
     }
 
     override fun newImageLoader() = ImageLoader.Builder(this)
+        .components { add(CoverSizeInterceptor()) }
         .crossfade(true)
         .respectCacheHeaders(false)
         .allowHardware(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)

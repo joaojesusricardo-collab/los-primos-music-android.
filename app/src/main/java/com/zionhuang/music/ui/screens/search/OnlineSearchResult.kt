@@ -1,6 +1,7 @@
 package com.zionhuang.music.ui.screens.search
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -18,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -26,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -44,6 +47,7 @@ import com.zionhuang.innertube.models.ArtistItem
 import com.zionhuang.innertube.models.PlaylistItem
 import com.zionhuang.innertube.models.SongItem
 import com.zionhuang.innertube.models.YTItem
+import com.zionhuang.innertube.pages.SearchSummary
 import com.zionhuang.music.LocalPlayerAwareWindowInsets
 import com.zionhuang.music.LocalPlayerConnection
 import com.zionhuang.music.R
@@ -204,13 +208,24 @@ fun OnlineSearchResult(
                 val summaryItems = summary.items.filter { it !is ArtistItem }
                 if (summaryItems.isEmpty()) return@forEach
 
+                val title = summary.title
                 item {
-                    NavigationTitle(summary.title)
+                    NavigationTitle(
+                        when (summary.kind) {
+                            SearchSummary.Kind.TOP_RESULT -> title ?: stringResource(R.string.search_top_result)
+                            SearchSummary.Kind.SONGS -> stringResource(R.string.filter_songs)
+                            SearchSummary.Kind.VIDEOS -> stringResource(R.string.filter_videos)
+                            SearchSummary.Kind.ALBUMS -> stringResource(R.string.filter_albums)
+                            SearchSummary.Kind.ARTISTS -> stringResource(R.string.filter_artists)
+                            SearchSummary.Kind.PLAYLISTS -> stringResource(R.string.filter_playlists)
+                            SearchSummary.Kind.OTHER -> title.orEmpty()
+                        }
+                    )
                 }
 
                 items(
                     items = summaryItems,
-                    key = { "${summary.title}/${it.id}" },
+                    key = { "${summary.kind}/$title/${it.id}" },
                     itemContent = ytItemContent
                 )
             }
@@ -254,9 +269,24 @@ fun OnlineSearchResult(
 
         if (searchFilter == null && searchSummary == null || searchFilter != null && itemsPage == null) {
             item {
-                ShimmerHost {
-                    repeat(8) {
-                        ListItemPlaceHolder()
+                if (viewModel.failed) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        EmptyPlaceholder(
+                            icon = R.drawable.info,
+                            text = stringResource(R.string.error_unknown)
+                        )
+                        TextButton(onClick = viewModel::retry) {
+                            Text(stringResource(R.string.retry))
+                        }
+                    }
+                } else {
+                    ShimmerHost {
+                        repeat(8) {
+                            ListItemPlaceHolder()
+                        }
                     }
                 }
             }

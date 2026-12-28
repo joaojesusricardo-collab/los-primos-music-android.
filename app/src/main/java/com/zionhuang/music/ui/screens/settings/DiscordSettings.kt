@@ -329,7 +329,7 @@ fun RichPresence(
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Listen on YouTube Music")
+                Text("Listen to this song")
             }
 
             OutlinedButton(

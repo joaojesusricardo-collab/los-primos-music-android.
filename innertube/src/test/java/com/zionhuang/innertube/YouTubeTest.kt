@@ -107,6 +107,7 @@ class YouTubeTest {
         assertTrue(artist.sections.isNotEmpty())
         val album = youTube.album("MPREb_oNAdr9eUOfS").getOrThrow()
         assertTrue(album.songs.isNotEmpty())
+        assertEquals(album.songs.size, youTube.albumSongs(album.album.playlistId).getOrThrow().size)
         val playlist = youTube.playlist("RDCLAK5uy_mHAEb33pqvgdtuxsemicZNu-5w6rLRweo").getOrThrow()
         assertTrue(playlist.songs.isNotEmpty())
     }
@@ -146,8 +147,8 @@ class YouTubeTest {
 
     @Test
     fun `Browse playlist`() = runBlocking {
-        // This playlist has 2900 songs
-        val playlistId = "PLtAw-mgfCzRwduBTjBHknz5U4_ZM4n6qm"
+        // This playlist has more than 100 songs
+        val playlistId = "PLtRVSBnj0XetNMzs-R_HlGtDp_HIoy6T4"
         var count = 5
         val playlistPage = YouTube.playlist(playlistId).getOrThrow()
         var songs = playlistPage.songs
@@ -162,6 +163,7 @@ class YouTubeTest {
             continuation = continuationPage.continuation
             count--
         }
+        assertTrue(count < 5) // read past the first page
     }
 
     @Test

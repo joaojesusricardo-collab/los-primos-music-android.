@@ -31,6 +31,7 @@ class CoilBitmapLoader(
             val result = context.imageLoader.execute(
                 ImageRequest.Builder(context)
                     .data(uri)
+                    .size(NOTIFICATION_ARTWORK_SIZE)
                     .allowHardware(false)
                     .build()
             )
@@ -43,4 +44,8 @@ class CoilBitmapLoader(
                 throw ExecutionException(e)
             }
         }
+
+    private companion object {
+        const val NOTIFICATION_ARTWORK_SIZE = 544
+    }
 }

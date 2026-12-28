@@ -25,8 +25,8 @@ android {
         applicationId = "com.losprimos.music"
         minSdk = 24
         targetSdk = 35
-        versionCode = 27
-        versionName = "1.0.0"
+        versionCode = 28
+        versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
@@ -133,6 +133,8 @@ dependencies {
     implementation(libs.squigglyslider)
 
     implementation(libs.coil)
+
+    testImplementation(libs.junit)
 
     implementation(libs.shimmer)
 

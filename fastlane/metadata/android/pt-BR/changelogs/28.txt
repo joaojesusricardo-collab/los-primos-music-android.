@@ -1,0 +1,3 @@
+- Busca: a opção Tudo voltou a trazer resultados
+- Álbuns e listas com mais de 100 músicas voltam a abrir
+- Capas em alta resolução

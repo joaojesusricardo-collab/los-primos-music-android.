@@ -11,17 +11,39 @@ import com.zionhuang.innertube.models.SectionListRenderer
 import com.zionhuang.innertube.models.Tabs
 import com.zionhuang.innertube.models.ThumbnailRenderer
 import com.zionhuang.innertube.models.Thumbnails
+import com.zionhuang.innertube.models.getContinuation
+import com.zionhuang.innertube.models.getItemContinuation
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class BrowseResponse(
     val contents: Contents?,
     val continuationContents: ContinuationContents?,
+    val onResponseReceivedActions: List<ResponseAction>?,
     val header: Header?,
     val microformat: Microformat?,
     val responseContext: ResponseContext,
     val background: MusicThumbnailRenderer?,
 ) {
+    /** Next items of a list, whichever of the two formats YouTube answered with. */
+    val continuationItems: List<MusicShelfRenderer.Content>?
+        get() = continuationContents?.musicPlaylistShelfContinuation?.contents
+            ?: onResponseReceivedActions?.firstNotNullOfOrNull { it.appendContinuationItemsAction?.continuationItems }
+
+    val itemsContinuation: String?
+        get() = continuationContents?.musicPlaylistShelfContinuation?.continuations?.getContinuation()
+            ?: continuationItems?.getItemContinuation()
+
+    @Serializable
+    data class ResponseAction(
+        val appendContinuationItemsAction: AppendContinuationItemsAction?,
+    ) {
+        @Serializable
+        data class AppendContinuationItemsAction(
+            val continuationItems: List<MusicShelfRenderer.Content>?,
+        )
+    }
+
     @Serializable
     data class Contents(
         val singleColumnBrowseResultsRenderer: Tabs?,

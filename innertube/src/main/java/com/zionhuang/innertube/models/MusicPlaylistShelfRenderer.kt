@@ -8,4 +8,7 @@ data class MusicPlaylistShelfRenderer(
     val contents: List<MusicShelfRenderer.Content>,
     val collapsedItemCount: Int,
     val continuations: List<Continuation>?,
-)
+) {
+    val continuation: String?
+        get() = continuations?.getContinuation() ?: contents.getItemContinuation()
+}

@@ -12,9 +12,14 @@ data class MusicShelfRenderer(
 ) {
     @Serializable
     data class Content(
-        val musicResponsiveListItemRenderer: MusicResponsiveListItemRenderer,
+        val musicResponsiveListItemRenderer: MusicResponsiveListItemRenderer?,
+        val continuationItemRenderer: ContinuationItemRenderer?,
     )
 }
 
 fun List<Continuation>.getContinuation() =
     firstOrNull()?.nextContinuationData?.continuation
+
+/** Long lists carry the continuation as their last item. */
+fun List<MusicShelfRenderer.Content>.getItemContinuation() =
+    lastOrNull()?.continuationItemRenderer?.continuationEndpoint?.continuationCommand?.token
